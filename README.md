@@ -70,25 +70,29 @@ GROQ_API_KEY=<your-groq-api-key>
 
 ## 3. Standard Server Deployment
 Install production dependencies:
-    uv sync --frozen --no-dev
+    ```uv sync --frozen --no-dev```
 
 Apply database migrations and collect static assets:
-    uv run python manage.py migrate
-    uv run python manage.py collectstatic --noinput
+   ```uv run python manage.py migrate```
+    ```uv run python manage.py collectstatic --noinput```
 
 Create an initial Administrative Staff / Superuser account:
-    uv run python manage.py createsuperuser
+    ```uv run python manage.py createsuperuser```
 
 Serve the application with Gunicorn:
-    uv run gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3
+    ```uv run gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3```
 
 Configure a reverse proxy (Nginx / Caddy):
+```
 - Forward incoming HTTP/HTTPS traffic to 127.0.0.1:8000.
 - Serve STATIC_ROOT (staticfiles/) via WhiteNoise or directly through Nginx at /static/.
 - Serve MEDIA_ROOT (media/) directly through Nginx at /media/ so uploaded student supporting attachments and form assets remain accessible when DEBUG=False.
+```
 
 ## 4. Docker Deployment (Cookiecutter Django)
 If deploying with Docker Compose, ensure tesseract-ocr is included in your production Dockerfile, configure .envs/.production/, and run:
+```
     docker compose -f docker-compose.production.yml up --build -d
     docker compose -f docker-compose.production.yml exec django python manage.py migrate
     docker compose -f docker-compose.production.yml exec django python manage.py createsuperuser
+```
