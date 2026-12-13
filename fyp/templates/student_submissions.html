@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <h4 class="fw-bold mb-0">📂 All Submissions</h4>
+        <p class="text-muted small">A complete historical record of all your form submissions and their final verdicts.</p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0 table-sortable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4 sort-header">SUBMISSION ID</th>
+                        <th class="sort-header">FORM CATEGORY</th>
+                        <th class="sort-header">DATE SUBMITTED</th>
+                        <th class="text-center sort-header">WORKFLOW STATUS</th>
+                        <th class="text-end pe-4">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in recent_submissions %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">SUB-2026-{{ doc.id|stringformat:"04d" }}</td>
+                        <td><span class="fw-bold d-block">{{ doc.template.title }}</span></td>
+                        
+                        <td>🗓️ {{ doc.date_submitted|date:"d M Y" }}</td>
+                        
+                        <td class="text-center">
+                            {% if doc.workflow_status == 'PENDING' %}
+                                <span class="badge bg-warning text-dark">Pending Review</span>
+                            {% elif doc.workflow_status == 'ACTION_REQUIRED' %}
+                                <span class="badge bg-danger">Action Required</span>
+                            {% elif doc.workflow_status == 'APPROVED' %}
+                                <span class="badge bg-success">Approved</span>
+                            {% elif doc.workflow_status == 'REJECTED' %}
+                                <span class="badge bg-secondary">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'view_submission' doc.id %}" class="btn btn-sm btn-outline-primary">
+                                View Details
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">You have no active requests currently in the pipeline.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    
+    <!-- Active Requests -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 fw-bold">⏳ Active Requests</h5>
+                <small class="text-muted">Track your documents currently in the approval pipeline.</small>
+            </div>
+            <span class="badge bg-primary px-3 py-2">{{ active_submissions|length }} Active</span>
+        </div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0 table-sortable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4 sort-header" style="width: 20%;">SUBMISSION ID</th>
+                        <th class="sort-header" style="width: 35%;">FORM CATEGORY</th>
+                        <th class="sort-header" style="width: 15%;">DATE SUBMITTED</th>
+                        <th class="text-center sort-header" style="width: 15%;">CURRENT STATUS</th>
+                        <th class="text-end pe-4" style="width: 15%;">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in active_submissions %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">SUB-2026-{{ doc.id|stringformat:"04d" }}</td>
+                        <td><span class="fw-bold d-block">{{ doc.template.title }}</span></td>
+                        <td>🗓️ {{ doc.date_submitted|date:"d M Y" }}</td>
+                        <td class="text-center">
+                            {% if doc.workflow_status == 'PENDING' %}
+                                <span class="badge bg-warning text-dark">Pending Review</span>
+                            {% elif doc.workflow_status == 'ACTION_REQUIRED' %}
+                                <span class="badge bg-danger">Action Required</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if doc.workflow_status == 'ACTION_REQUIRED' %}
+                                <a href="{% url 'edit_submission' doc.id %}" class="btn btn-sm btn-warning fw-bold text-dark">Edit & Resubmit</a>
+                            {% else %}
+                                <a href="{% url 'view_submission' doc.id %}" class="btn btn-sm btn-primary">View Details</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">You have no active requests currently in the pipeline.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recently Completed Requests -->
+    <div class="card mb-5 border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 fw-bold">✅ Recent History</h5>
+                <small class="text-muted">Forms approved or rejected in the past 7 days.</small>
+            </div>
+        </div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0 table-sortable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4 sort-header" style="width: 20%;">SUBMISSION ID</th>
+                        <th class="sort-header" style="width: 35%;">FORM CATEGORY</th>
+                        <th class="sort-header" style="width: 15%;">DATE SUBMITTED</th>
+                        <th class="text-center sort-header" style="width: 15%;">FINAL STATUS</th>
+                        <th class="text-end pe-4" style="width: 15%;">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in completed_submissions %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">SUB-2026-{{ doc.id|stringformat:"04d" }}</td>
+                        <td><span class="fw-bold d-block">{{ doc.template.title }}</span></td>
+                        <td>🗓️ {{ doc.date_submitted|date:"d M Y" }}</td>
+                        <td class="text-center">
+                            {% if doc.workflow_status == 'APPROVED' %}
+                                <span class="badge bg-success">Approved</span>
+                            {% elif doc.workflow_status == 'REJECTED' %}
+                                <span class="badge bg-secondary">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'view_submission' doc.id %}" class="btn btn-sm btn-outline-primary">View Details</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted small">No forms have been processed in the last 7 days.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Official Document Templates Gallery -->
+    <div class="mb-4">
+        <h5 class="fw-bold mb-1">📘 Official Document Templates Gallery</h5>
+        <p class="text-muted small">Select a standard university template to initiate a new submission request.</p>
+    </div>
+
+    <div class="row g-4">
+        {% for template in templates %}
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <div class="bg-primary text-white rounded p-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">📄</div>
+                    </div>
+                    <h6 class="fw-bold">{{ template.title }}</h6>
+                </div>
+                <div class="card-footer bg-white border-0 p-3 pt-0">
+                    <a href="{% url 'upload_document' template.id %}" class="btn btn-primary w-100 fw-bold">📝 Fill & Submit Template</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="alert alert-info">No document templates are currently available.</div></div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

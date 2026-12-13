@@ -1,0 +1,788 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Styling to ensure the overlay inputs fit cleanly over the scanned documents */
+    .document-page {
+        width: 100% !important; 
+        max-width: 100% !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+    
+    .document-page img {
+        border: none !important;
+    }
+
+    .overlay-input {
+        position: absolute;
+        background-color: rgba(13, 110, 253, 0.05); 
+        border: 1px solid rgba(13, 110, 253, 0.3);
+        border-radius: 3px;
+        color: #0d1b2a;
+        font-weight: 600;
+        font-size: 11pt;
+        line-height: 1.2;
+        padding: 2px 5px;
+        z-index: 10;
+        transition: border-color 0.15s ease-in-out;
+    }
+    
+    .overlay-input:focus {
+        border-color: #86b7fe;
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        background: #fff;
+    }
+
+    .overlay-input[readonly] {
+        background-color: transparent !important;
+        border: none !important;
+    }
+
+    .overlay-checkbox {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        z-index: 10;
+    }
+
+    .was-validated .overlay-input:invalid {
+        border-color: #dc3545 !important;
+        background-color: rgba(220, 53, 69, 0.1) !important;
+        box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+    }
+</style>
+
+<div class="container-fluid mb-5">
+    
+    <!-- PL Feedback Banner -->
+    <div class="alert alert-warning shadow-sm border-warning border-2 border-start mt-3 mb-4">
+        <h5 class="alert-heading fw-bold">⚠️ Revisions Required</h5>
+        <p class="mb-0"><strong>Programme Leader Remarks:</strong> {{ pl_remarks }}</p>
+    </div>
+
+    <!-- Edit Form Wrapper -->
+    <form method="POST" id="submissionForm" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <input type="file" id="studentSigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadStudentSignature(event)">
+        <input type="hidden" name="student_signature" id="student_signature_data" value="{{ submission.student_signature|default_if_none:'' }}">
+    
+        <div class="row g-4">
+            
+            <!-- LEFT COLUMN: The Editable Document -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold">📝 Edit Document: {{ submission.template.title }}</h5>
+                    </div>
+                    <div class="card-body bg-light p-4">
+    
+                        <div style="overflow-x: auto; max-width: 100%;">
+                            
+                            <div style="min-width: 800px;">
+                                
+                                <div class="document-page position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                            
+                                    <!-- ================== 1. APPEAL FORM ================== -->
+                                    {% if 'Appeal' in submission.template.title %}
+                                        <img src="{% static 'images/ResultAppeal.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="text" class="overlay-input" style="top: 31.4%; left: 31.5%; width: 54%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 32.9%; left: 31.5%; width: 54%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 34.5%; left: 31.5%; width: 54%;" value="{{ submission.submitter.student_profile.programme.name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 36.1%; left: 31.5%; width: 54%;" value="{{ submission.submitter.student_profile.programme.school.name }}" readonly>
+
+                                        <input type="text" name="semester_term" class="overlay-input" style="top: 37.5%; left: 31.5%; width: 54%;" value="{{ specific_data.semester_term_snapshot }}" required>
+                                        <input type="text" name="subject_title" class="overlay-input" style="top: 43.8%; left: 31.5%; width: 54%;" value="{{ specific_data.subject_title }}" required>
+                                        <input type="text" name="subject_code" class="overlay-input" style="top: 45.4%; left: 31.5%; width: 54%;" value="{{ specific_data.subject_code }}" required>
+                                        <input type="date" name="date_of_examination" class="overlay-input allow-past" style="top: 46.9%; left: 31.5%; width: 15%;" value="{{ specific_data.date_of_exam|date:'Y-m-d' }}" required>
+                                        <textarea name="appeal_description" class="overlay-input" style="top: 50%; left: 12%; width: 73.4%; height: 12%; resize: none;" required>{{ specific_data.appeal_description }}</textarea>
+
+                                        <div style="position: absolute; top: 61%; left: 44%; width: 21%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 65.2%; left: 44%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    <!-- ================== 2. LEAVE FORM ================== -->
+                                    {% elif 'Leave' in submission.template.title %}
+                                        <img src="{% static 'images/StudentLeave.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="text" class="overlay-input" style="top: 27.8%; left: 25.2%; width: 44%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 31.2%; left: 25.2%; width: 44%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 34.5%; left: 25.2%; width: 44%;" value="{{ submission.submitter.student_profile.programme.name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 38%; left: 25.2%; width: 44%;" value="{{ submission.submitter.student_profile.contact_number }}" readonly>
+                                        
+                                        <textarea name="leave_reason" class="overlay-input" style="top: 41%; left: 6.5%; width: 83%; height: 5.5%; resize: none; text-indent: 214px; line-height: 2.3; overflow: hidden;" required>{{ specific_data.reason_for_leave }}</textarea>
+
+                                        <!-- Row 1 -->
+                                        <input type="text" name="class_subject_1" class="overlay-input" style="top: 56.7%; left: 12%; width: 32.5%;" value="{{ submission.leave_classes.all.0.subject_info|default:'' }}" required>
+                                        <input type="text" name="class_lecturer_1" class="overlay-input" style="top: 56.7%; left: 45.5%; width: 29%;" value="{{ submission.leave_classes.all.0.lecturer_name|default:'' }}" required>
+                                        <input type="text" name="class_date_1" class="overlay-input" style="top: 56.7%; left: 76%; width: 17.5%;" placeholder="e.g. 12/10, 14/10" value="{{ submission.leave_classes.all.0.class_date|default:'' }}" required>
+
+                                        <!-- Row 2 -->
+                                        <input type="text" name="class_subject_2" class="overlay-input" style="top: 59.6%; left: 12%; width: 32.5%;" value="{{ submission.leave_classes.all.1.subject_info|default:'' }}">
+                                        <input type="text" name="class_lecturer_2" class="overlay-input" style="top: 59.6%; left: 45.5%; width: 29%;" value="{{ submission.leave_classes.all.1.lecturer_name|default:'' }}">
+                                        <input type="text" name="class_date_2" class="overlay-input" style="top: 59.6%; left: 76%; width: 17.5%;" value="{{ submission.leave_classes.all.1.class_date|default:'' }}">
+
+                                        <!-- Row 3 -->
+                                        <input type="text" name="class_subject_3" class="overlay-input" style="top: 62.4%; left: 12%; width: 32.5%;" value="{{ submission.leave_classes.all.2.subject_info|default:'' }}">
+                                        <input type="text" name="class_lecturer_3" class="overlay-input" style="top: 62.4%; left: 45.5%; width: 29%;" value="{{ submission.leave_classes.all.2.lecturer_name|default:'' }}">
+                                        <input type="text" name="class_date_3" class="overlay-input" style="top: 62.4%; left: 76%; width: 17.5%;" value="{{ submission.leave_classes.all.2.class_date|default:'' }}">
+
+                                        <!-- Row 4 -->
+                                        <input type="text" name="class_subject_4" class="overlay-input" style="top: 65.4%; left: 12%; width: 32.5%;" value="{{ submission.leave_classes.all.3.subject_info|default:'' }}">
+                                        <input type="text" name="class_lecturer_4" class="overlay-input" style="top: 65.4%; left: 45.5%; width: 29%;" value="{{ submission.leave_classes.all.3.lecturer_name|default:'' }}">
+                                        <input type="text" name="class_date_4" class="overlay-input" style="top: 65.4%; left: 76%; width: 17.5%;" value="{{ submission.leave_classes.all.3.class_date|default:'' }}">
+
+                                        <!-- Row 5 -->
+                                        <input type="text" name="class_subject_5" class="overlay-input" style="top: 68.2%; left: 12%; width: 32.5%;" value="{{ submission.leave_classes.all.4.subject_info|default:'' }}">
+                                        <input type="text" name="class_lecturer_5" class="overlay-input" style="top: 68.2%; left: 45.5%; width: 29%;" value="{{ submission.leave_classes.all.4.lecturer_name|default:'' }}">
+                                        <input type="text" name="class_date_5" class="overlay-input" style="top: 68.2%; left: 76%; width: 17.5%;" value="{{ submission.leave_classes.all.4.class_date|default:'' }}">
+
+                                        <!-- Row 6 -->
+                                        <input type="text" name="class_subject_6" class="overlay-input" style="top: 71%; left: 12%; width: 32.5%;" value="{{ submission.leave_classes.all.5.subject_info|default:'' }}">
+                                        <input type="text" name="class_lecturer_6" class="overlay-input" style="top: 71%; left: 45.5%; width: 29%;" value="{{ submission.leave_classes.all.5.lecturer_name|default:'' }}">
+                                        <input type="text" name="class_date_6" class="overlay-input" style="top: 71%; left: 76%; width: 17.5%;" value="{{ submission.leave_classes.all.5.class_date|default:'' }}">
+
+                                        <div style="position: absolute; top: 77%; left: 7.5%; width: 16%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 83.2%; left: 11.5%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    <!-- ================== 3. RESIT FORM ================== -->
+                                    {% elif 'Resit' in submission.template.title %}
+                                        <img src="{% static 'images/Resit.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="text" class="overlay-input" style="top: 15.3%; left: 33%; width: 62%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 17.6%; left: 33%; width: 62%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 19.8%; left: 33%; width: 62%;" value="{{ submission.submitter.student_profile.programme.name }} / {{ submission.submitter.student_profile.intake }}" readonly>
+                                        
+                                        <input type="text" name="semester_term" class="overlay-input" style="top: 24.5%; left: 33%; width: 19%;" value="{{ specific_data.semester_term_snapshot }}" required>
+
+                                        <!-- RESIT SUBJECTS GRID -->
+                                        <!-- Row 1 -->
+                                        <input type="text" name="subject_code_1" class="overlay-input" style="top: 32.8%; left: 9.5%; width: 14.2%;" value="{{ submission.resit_subjects.all.0.subject_code|default:'' }}" required>
+                                        <input type="text" name="subject_title_1" class="overlay-input" style="top: 32.8%; left: 24%; width: 47%;" value="{{ submission.resit_subjects.all.0.subject_title|default:'' }}" required>
+
+                                        <!-- Row 2 -->
+                                        <input type="text" name="subject_code_2" class="overlay-input" style="top: 35.1%; left: 9.5%; width: 14.2%;" value="{{ submission.resit_subjects.all.1.subject_code|default:'' }}">
+                                        <input type="text" name="subject_title_2" class="overlay-input" style="top: 35.1%; left: 24%; width: 47%;" value="{{ submission.resit_subjects.all.1.subject_title|default:'' }}">
+
+                                        <!-- Row 3 -->
+                                        <input type="text" name="subject_code_3" class="overlay-input" style="top: 37.5%; left: 9.5%; width: 14.2%;" value="{{ submission.resit_subjects.all.2.subject_code|default:'' }}">
+                                        <input type="text" name="subject_title_3" class="overlay-input" style="top: 37.5%; left: 24%; width: 47%;" value="{{ submission.resit_subjects.all.2.subject_title|default:'' }}">
+
+                                        <!-- Row 4 -->
+                                        <input type="text" name="subject_code_4" class="overlay-input" style="top: 39.8%; left: 9.5%; width: 14.2%;" value="{{ submission.resit_subjects.all.3.subject_code|default:'' }}">
+                                        <input type="text" name="subject_title_4" class="overlay-input" style="top: 39.8%; left: 24%; width: 47%;" value="{{ submission.resit_subjects.all.3.subject_title|default:'' }}">
+
+                                        <div style="position: absolute; top: 51%; left: 10.5%; width: 25.5%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 52.5%; left: 37%; width: 14%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    <!-- ================== 4. DEFERMENT FORM ================== -->
+                                    {% elif 'Deferment' in submission.template.title %}
+                                        <img src="{% static 'images/Deferment.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <textarea class="overlay-input" style="top: 14%; left: 35%; width: 27%; height: auto; min-height: 1.8rem; font-size: 1 rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-50%);" readonly>{{ user.student_profile.programme.school.name }}</textarea>
+                                        <input type="text" class="overlay-input" style="top: 13.9%; left: 76%; width: 14%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 15.9%; left: 35%; width: 27%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 16%; left: 76%; width: 14%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 18.2%; left: 35%; width: 62%;" value="{{ submission.submitter.student_profile.programme.name }} / {{ submission.submitter.student_profile.programme.code }}" readonly>
+                                        <textarea class="overlay-input" style="top: 20%; left: 35%; width: 54%; height: 4.5%; resize: none; line-height: 2;" readonly>{{ submission.submitter.student_profile.correspondence_address }}</textarea>
+                                        <input type="text" class="overlay-input" style="top: 25.9%; left: 36%; width: 19%;" value="{{ submission.submitter.student_profile.contact_number }}" readonly>
+                                        <input type="email" class="overlay-input" style="top: 25.9%; left: 63%; width: 27%;" value="{{ submission.submitter.email }}" readonly>
+                                        
+                                        <textarea name="deferment_reason" class="overlay-input" style="top: 30.5%; left: 11.5%; width: 78%; height: 5.5%; resize: none; line-height: 1.4" required>{{ specific_data.reason_for_deferment }}</textarea>
+                                        
+                                        <input type="date" name="deferment_start" class="overlay-input" style="top: 36.3%; left: 30%; width: 16%;" value="{{ specific_data.start_date|date:'Y-m-d' }}" required>
+                                        <input type="date" name="return_date" class="overlay-input" style="top: 36.3%; left: 61%; width: 16%;" value="{{ specific_data.return_date|date:'Y-m-d' }}" required>
+                                        
+                                        <div style="position: absolute; top: 45%; left: 11.5%; width: 28%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 50.7%; left: 27%; width: 21%;" value="{{ submission.submitter.student_profile.ic_passport_no }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 48%; left: 74%; width: 12%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    
+                                    <!-- ================== 5. COUNSELLING FORM ================== -->
+                                    {% elif 'Counselling' in submission.template.title %}
+                                        <img src="{% static 'images/Counselling.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="text" class="overlay-input" style="top: 21%; left: 30%; width: 38%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 23.5%; left: 30%; width: 38%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 26%; left: 30%; width: 38%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 28.4%; left: 30%; width: 38%;" value="{{ submission.submitter.student_profile.contact_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 31.1%; left: 30%; width: 57%;" value="{{ submission.submitter.student_profile.programme.code }} {{ submission.submitter.student_profile.programme.name }}" readonly>
+                                        
+                                        <input type="text" name="subject_code" class="overlay-input" style="top: 33.7%; left: 30%; width: 11%;" value="{{ specific_data.subject_code }}" required>
+                                        <input type="text" name="subject_name" class="overlay-input" style="top: 33.7%; left: 41%; width: 36%;" value="{{ specific_data.subject_name }}" required>
+
+                                        <!-- Problem Checkboxes -->
+                                        <input type="checkbox" name="is_prob_poor_attendance" class="overlay-checkbox" style="top: 42.25%; left: 7.55%;" {% if specific_data.is_prob_poor_attendance %}checked{% endif %}>
+                                        <input type="checkbox" name="is_prob_academic_performance" class="overlay-checkbox" style="top: 44%; left: 7.55%;" {% if specific_data.is_prob_academic_performance %}checked{% endif %}>
+                                        <input type="checkbox" name="is_prob_attitude_problem" class="overlay-checkbox" style="top: 45.75%; left: 7.55%;" {% if specific_data.is_prob_attitude_problem %}checked{% endif %}>
+                                        <input type="checkbox" name="is_prob_others" class="overlay-checkbox" style="top: 47.5%; left: 7.55%;" {% if specific_data.is_prob_others %}checked{% endif %}>
+                                        <textarea name="prob_others_specify" class="overlay-input" style="top: 48.8%; left: 12%; width: 32%; height: 6%; resize: none; line-height: 1.4;">{{ specific_data.prob_others_specify }}</textarea>
+
+                                        <input type="number" name="attendance_absent_days" class="overlay-input" style="top: 43.2%; left: 52.8%; width: 5.7%; text-align: center;" value="{{ specific_data.attendance_absent_days|default_if_none:'' }}">
+                                        <textarea name="attendance_date_absent" class="overlay-input" style="top: 48.5%; left: 46.8%; width: 21%; height: 6.5%; resize: none; line-height: 1.4;">{{ specific_data.attendance_date_absent }}</textarea>
+
+                                        <textarea name="assessment_coursework" class="overlay-input" style="top: 45.2%; left: 69.5%; width: %; height: 5.5%; resize: none; line-height: 1.35;">{{ specific_data.assessment_coursework }}</textarea>
+                                        <input type="text" name="assessment_mid_term" class="overlay-input" style="top: 51.5%; left: 70%; width: 18%;" value="{{ specific_data.assessment_mid_term }}">
+
+                                        <!-- Actions Taken -->
+                                        <input type="checkbox" name="is_action_warning_letter" class="overlay-checkbox" style="top: 59.55%; left: 6.7%;" {% if specific_data.is_action_warning_letter %}checked{% endif %}>
+                                        <input type="date" name="action_warning_letter_date" class="overlay-input allow-past" style="top: 59.1%; left: 28.7%; width: 14%;" value="{{ specific_data.action_warning_letter_date|date:'Y-m-d' }}">
+                                        <input type="checkbox" name="is_action_email" class="overlay-checkbox" style="top: 61.3%; left: 6.7%;" {% if specific_data.is_action_email %}checked{% endif %}>
+                                        <input type="date" name="action_email_date" class="overlay-input allow-past" style="top: 60.9%; left: 22.4%; width: 14%;" value="{{ specific_data.action_email_date|date:'Y-m-d' }}">
+                                        <input type="checkbox" name="is_action_phone_call" class="overlay-checkbox" style="top: 63.1%; left: 6.7%;" {% if specific_data.is_action_phone_call %}checked{% endif %}>
+                                        <input type="date" name="action_phone_call_date" class="overlay-input allow-past" style="top: 62.6%; left: 25.6%; width: 14%;" value="{{ specific_data.action_phone_call_date|date:'Y-m-d' }}">
+                                        <input type="checkbox" name="is_action_personal_advice" class="overlay-checkbox" style="top: 64.8%; left: 6.7%;" {% if specific_data.is_action_personal_advice %}checked{% endif %}>
+                                        <input type="date" name="action_personal_advice_date" class="overlay-input allow-past" style="top: 64.4%; left: 29.2%; width: 14%;" value="{{ specific_data.action_personal_advice_date|date:'Y-m-d' }}">
+                                        <input type="checkbox" name="is_action_others" class="overlay-checkbox" style="top: 66.58%; left: 6.7%;" {% if specific_data.is_action_others %}checked{% endif %}>
+                                        <input type="text" name="action_others_specify" class="overlay-input" style="top: 66.4%; left: 30%; width: 50%;" value="{{ specific_data.action_others_specify }}">
+
+                                        <textarea name="student_remarks" class="overlay-input" style="top: 76.3%; left: 5.5%; width: 77%; height: 5.5%; resize: none; text-indent: 135px; line-height: 1.4; overflow: hidden;" required>{{ specific_data.student_remarks }}</textarea>
+
+                                        <div style="position: absolute; top: 84%; left: 6%; width: 21%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+
+                                    <!-- ================== 6. WITHDRAW FORM ================== -->
+                                    {% elif 'Withdraw' in submission.template.title %}
+                                        <img src="{% static 'images/WithdrawProg.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <textarea class="overlay-input" style="top: 12.5%; left: 27.5%; width: 25%; height: auto; min-height: 1.8rem; font-size: 1 rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-50%);" readonly>{{ user.student_profile.programme.school.name }}</textarea>
+                                        <input type="text" class="overlay-input" style="top: 12.4%; left: 73.5%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 14.9%; left: 27.5%; width: 25%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 14.9%; left: 73.5%; width: 15%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 17.5%; left: 27.5%; width: 45%;" value="{{ submission.submitter.student_profile.programme.name }}" readonly>
+                                        
+                                        <input type="checkbox" name="transfer_partner_cb" class="overlay-checkbox" style="top: 24.6%; left: 12.1%;" {% if specific_data.is_transfer_partner %}checked{% endif %}>
+                                        <input type="text" name="partner_institution_name" class="overlay-input" style="top: 26.3%; left: 31.5%; width: 21%;" value="{{ specific_data.transfer_partner_inst_name }}">
+                                        <input type="text" name="partner_programme_name" class="overlay-input" style="top: 26.3%; left: 69%; width: 31%;" value="{{ specific_data.transfer_partner_prog_name }}">
+                                        
+                                        <input type="checkbox" name="leave_other_cb" class="overlay-checkbox" style="top: 29%; left: 12.1%;" {% if specific_data.is_leave_other %}checked{% endif %}>
+                                        <input type="text" name="other_institution_name" class="overlay-input" style="top: 30.7%; left: 30.5%; width: 22%;" value="{{ specific_data.leave_other_inst_name }}">
+                                        <input type="text" name="other_programme_name" class="overlay-input" style="top: 30.7%; left: 69%; width: 31%;" value="{{ specific_data.leave_other_prog_name }}">
+                                        
+                                        <input type="checkbox" name="pr_family" class="overlay-checkbox" style="top: 33.9%; left: 24.5%;" {% if specific_data.is_reason_pers_family %}checked{% endif %}>
+                                        <input type="checkbox" name="pr_financial" class="overlay-checkbox" style="top: 33.9%; left: 32.5%;" {% if specific_data.is_reason_pers_financial %}checked{% endif %}>
+                                        <input type="checkbox" name="pr_health" class="overlay-checkbox" style="top: 33.9%; left: 42.2%;" {% if specific_data.is_reason_pers_health %}checked{% endif %}>
+                                        <input type="checkbox" name="pr_work" class="overlay-checkbox" style="top: 33.9%; left: 50%;" {% if specific_data.is_reason_pers_work %}checked{% endif %}>
+                                        <input type="checkbox" name="pr_return_home" class="overlay-checkbox" style="top: 33.9%; left: 57%;" {% if specific_data.is_reason_pers_home_country %}checked{% endif %}>
+                                        <input type="checkbox" name="pr_others" class="overlay-checkbox" style="top: 33.9%; left: 77.4%;" {% if specific_data.is_reason_pers_others %}checked{% endif %}>
+                                        
+                                        <input type="checkbox" name="prog_not_cope" class="overlay-checkbox" style="top: 35.3%; left: 26.6%;" {% if specific_data.is_reason_prog_cannot_cope %}checked{% endif %}>
+                                        <input type="checkbox" name="prog_no_interest" class="overlay-checkbox" style="top: 35.3%; left: 50.8%;" {% if specific_data.is_reason_prog_no_interest %}checked{% endif %}>
+                                        <input type="checkbox" name="prog_others" class="overlay-checkbox" style="top: 35.3%; left: 72.6%;" {% if specific_data.is_reason_prog_others %}checked{% endif %}>
+                                        
+                                        <input type="checkbox" name="qual_programme" class="overlay-checkbox" style="top: 36.7%; left: 26%;" {% if specific_data.is_reason_qual_programme %}checked{% endif %}>
+                                        <input type="checkbox" name="qual_staff" class="overlay-checkbox" style="top: 36.7%; left: 37.8%;" {% if specific_data.is_reason_qual_staff %}checked{% endif %}>
+                                        <input type="checkbox" name="qual_service" class="overlay-checkbox" style="top: 36.7%; left: 44.5%;" {% if specific_data.is_reason_qual_service %}checked{% endif %}>
+                                        <input type="checkbox" name="qual_environment" class="overlay-checkbox" style="top: 36.7%; left: 53%;" {% if specific_data.is_reason_qual_environment %}checked{% endif %}>
+                                        <input type="checkbox" name="qual_others" class="overlay-checkbox" style="top: 36.7%; left: 65.5%;" {% if specific_data.is_reason_qual_others %}checked{% endif %}>
+                                        
+                                        <textarea name="withdrawal_details" class="overlay-input" style="top: 40%; left: 9.5%; width: 85.5%; height: 6%; resize: none;" required>{{ specific_data.detailed_reasons_text }}</textarea>
+                                        
+                                        <div style="position: absolute; top: 44%; left: 12%; width: 22%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 46.4%; left: 39%; width: 20%; text-align: center;" value="{{ submission.submitter.student_profile.ic_passport_no }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 46.4%; left: 73%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    <!-- ================== 7. CHANGE PROGRAMME ================== -->
+                                    {% elif 'Change' in submission.template.title %}
+                                        <img src="{% static 'images/ChangeProg.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="text" class="overlay-input" style="top: 13.9%; left: 26.5%; width: 39%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 13.9%; left: 76.5%; width: 13.5%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        
+                                        <input type="checkbox" name="req_change_programme" class="overlay-checkbox" style="top: 19.3%; left: 38.2%;" {% if specific_data.is_req_change_programme %}checked{% endif %}>
+                                        <input type="checkbox" name="req_progression" class="overlay-checkbox" style="top: 19.2%; left: 88%;" {% if specific_data.is_reason_progression %}checked{% endif %}>
+                                        <input type="checkbox" name="req_transfer" class="overlay-checkbox" style="top: 21.2%; left: 88%;" {% if specific_data.is_reason_transfer %}checked{% endif %}>
+                                        <input type="checkbox" name="req_change_intake" class="overlay-checkbox" style="top: 22.9%; left: 38.2%;" {% if specific_data.is_req_change_intake %}checked{% endif %}>
+                                        <input type="text" name="req_others_specify" class="overlay-input" style="top: 24.5%; left: 38%; width: 52%;" value="{{ specific_data.req_others_specify }}">
+
+                                        <input type="text" class="overlay-input" style="top: 28.4%; left: 38%; width: 61%;" value="{{ submission.submitter.student_profile.programme.name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 31.4%; left: 38%; width: 19%;" value="{{ submission.submitter.student_profile.programme.code }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 31.4%; left: 68.5%; width: 21%;" value="{{ submission.submitter.student_profile.intake }}" readonly>
+
+                                        <!-- 4. NEW / ADDITIONAL PROGRAMME (Dropdown + JS Auto-fill pre-loaded with saved data) -->
+                                        <select name="new_programme" class="overlay-input" style="top: 35.2%; left: 38%; width: 61%; cursor: pointer;" onchange="updateNewProgrammeCode(this)" required>
+                                            <option value="" disabled>Select a new programme...</option>
+                                            {% for prog in programmes %}
+                                                <option value="{{ prog.id }}" data-code="{{ prog.code }}" {% if prog.name == specific_data.new_programme_name %}selected{% endif %}>
+                                                    {{ prog.name }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+
+                                        <input type="text" name="new_programme_code" id="new_programme_code" class="overlay-input" style="top: 38.2%; left: 38%; width: 19%; background-color: rgba(13, 110, 253, 0.05);" value="{{ specific_data.new_programme_code|default:'' }}" readonly>
+
+                                        <!-- Standard input pre-loaded with the saved intake -->
+                                        <input type="text" name="new_intake" class="overlay-input" style="top: 38.2%; left: 68.5%; width: 21%;" value="{{ specific_data.new_intake }}" required>
+                                        
+                                        <div style="position: absolute; top: 40%; left: 33.5%; width: 20%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 42.5%; left: 69.5%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    <!-- ================== 8. ADD/DROP ================== -->
+                                    {% elif 'Add/Drop' in submission.template.title or 'Credit Note' in submission.template.title %}
+                                        <img src="{% static 'images/AddDrop.png' %}" class="img-fluid w-100 border">
+
+                                        <input type="text" class="overlay-input" style="top: 17.9%; left: 32.8%; width: 61%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 19.6%; left: 32.8%; width: 61%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 21.4%; left: 32.8%; width: 61%;" value="{{ submission.submitter.student_profile.intake }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 23.2%; left: 32.8%; width: 61%;" value="{{ submission.submitter.student_profile.programme.school.name }}" readonly>
+                                        <input type="text" name="current_semester" class="overlay-input" style="top: 24.9%; left: 32.8%; width: 61%;" value="{{ specific_data.semester_snapshot }}" required>
+                                        <input type="text" class="overlay-input" style="top: 26.8%; left: 32.8%; width: 61%;" value="{{ submission.submitter.student_profile.programme.code }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 28.5%; left: 32.8%; width: 61%;" value="{{ submission.submitter.student_profile.programme.name }}" readonly>
+
+                                        <!-- SUBJECT(S) TO BE DROPPED GRID -->
+                                        <!-- Row 1 -->
+                                        <input type="hidden" name="drop_id_1" value="{{ drops.0.id|default:'' }}">
+                                        <input type="text" name="drop_code_1" class="overlay-input" style="top: 33.1%; left: 9.5%; width: 14.5%;" value="{{ drops.0.subject_code|default:'' }}">
+                                        <input type="text" name="drop_desc_1" class="overlay-input" style="top: 33.1%; left: 24%; width: 52%;" value="{{ drops.0.subject_description|default:'' }}">
+
+                                        <!-- Row 2 -->
+                                        <input type="hidden" name="drop_id_2" value="{{ drops.1.id|default:'' }}">
+                                        <input type="text" name="drop_code_2" class="overlay-input" style="top: 34.55%; left: 9.5%; width: 14.5%;" value="{{ drops.1.subject_code|default:'' }}">
+                                        <input type="text" name="drop_desc_2" class="overlay-input" style="top: 34.55%; left: 24%; width: 52%;" value="{{ drops.1.subject_description|default:'' }}">
+
+                                        <!-- Row 3 -->
+                                        <input type="hidden" name="drop_id_3" value="{{ drops.2.id|default:'' }}">
+                                        <input type="text" name="drop_code_3" class="overlay-input" style="top: 36%; left: 9.5%; width: 14.5%;" value="{{ drops.2.subject_code|default:'' }}">
+                                        <input type="text" name="drop_desc_3" class="overlay-input" style="top: 36%; left: 24%; width: 52%;" value="{{ drops.2.subject_description|default:'' }}">
+
+                                        <!-- Row 4 -->
+                                        <input type="hidden" name="drop_id_4" value="{{ drops.3.id|default:'' }}">
+                                        <input type="text" name="drop_code_4" class="overlay-input" style="top: 37.3%; left: 9.5%; width: 14.5%;" value="{{ drops.3.subject_code|default:'' }}">
+                                        <input type="text" name="drop_desc_4" class="overlay-input" style="top: 37.3%; left: 24%; width: 52%;" value="{{ drops.3.subject_description|default:'' }}">
+
+                                        <!-- Row 5 -->
+                                        <input type="hidden" name="drop_id_5" value="{{ drops.4.id|default:'' }}">
+                                        <input type="text" name="drop_code_5" class="overlay-input" style="top: 38.8%; left: 9.5%; width: 14.5%;" value="{{ drops.4.subject_code|default:'' }}">
+                                        <input type="text" name="drop_desc_5" class="overlay-input" style="top: 38.8%; left: 24%; width: 52%;" value="{{ drops.4.subject_description|default:'' }}">
+
+                                        <!-- Row 6 -->
+                                        <input type="hidden" name="drop_id_6" value="{{ drops.5.id|default:'' }}">
+                                        <input type="text" name="drop_code_6" class="overlay-input" style="top: 40.2%; left: 9.5%; width: 14.5%;" value="{{ drops.5.subject_code|default:'' }}">
+                                        <input type="text" name="drop_desc_6" class="overlay-input" style="top: 40.2%; left: 24%; width: 52%;" value="{{ drops.5.subject_description|default:'' }}">
+
+                                        <textarea name="add_drop_justification" class="overlay-input" style="top: 45%; left: 9.5%; width: 84.3%; height: 7.5%; resize: none;" required>{{ specific_data.justification_to_drop }}</textarea>
+
+                                        <!-- SUBJECT(S) TO BE REGISTERED/ADDED GRID -->
+                                        <!-- Row 1 -->
+                                        <input type="hidden" name="add_id_1" value="{{ adds.0.id|default:'' }}">
+                                        <input type="text" name="add_code_1" class="overlay-input" style="top: 56.9%; left: 9.5%; width: 14.8%;" value="{{ adds.0.subject_code|default:'' }}">
+                                        <input type="text" name="add_desc_1" class="overlay-input" style="top: 56.9%; left: 24.3%; width: 51.5%;" value="{{ adds.0.subject_description|default:'' }}">
+
+                                        <!-- Row 2 -->
+                                        <input type="hidden" name="add_id_2" value="{{ adds.1.id|default:'' }}">
+                                        <input type="text" name="add_code_2" class="overlay-input" style="top: 58.5%; left: 9.5%; width: 14.8%;" value="{{ adds.1.subject_code|default:'' }}">
+                                        <input type="text" name="add_desc_2" class="overlay-input" style="top: 58.5%; left: 24.3%; width: 51.5%;" value="{{ adds.1.subject_description|default:'' }}">
+
+                                        <!-- Row 3 -->
+                                        <input type="hidden" name="add_id_3" value="{{ adds.2.id|default:'' }}">
+                                        <input type="text" name="add_code_3" class="overlay-input" style="top: 60.1%; left: 9.5%; width: 14.8%;" value="{{ adds.2.subject_code|default:'' }}">
+                                        <input type="text" name="add_desc_3" class="overlay-input" style="top: 60.1%; left: 24.3%; width: 51.5%;" value="{{ adds.2.subject_description|default:'' }}">
+
+                                        <!-- Row 4 -->
+                                        <input type="hidden" name="add_id_4" value="{{ adds.3.id|default:'' }}">
+                                        <input type="text" name="add_code_4" class="overlay-input" style="top: 61.7%; left: 9.5%; width: 14.8%;" value="{{ adds.3.subject_code|default:'' }}">
+                                        <input type="text" name="add_desc_4" class="overlay-input" style="top: 61.7%; left: 24.3%; width: 51.5%;" value="{{ adds.3.subject_description|default:'' }}">
+
+                                        <!-- Row 5 -->
+                                        <input type="hidden" name="add_id_5" value="{{ adds.4.id|default:'' }}">
+                                        <input type="text" name="add_code_5" class="overlay-input" style="top: 63.4%; left: 9.5%; width: 14.8%;" value="{{ adds.4.subject_code|default:'' }}">
+                                        <input type="text" name="add_desc_5" class="overlay-input" style="top: 63.4%; left: 24.3%; width: 51.5%;" value="{{ adds.4.subject_description|default:'' }}">
+
+                                        <!-- Row 6 -->
+                                        <input type="hidden" name="add_id_6" value="{{ adds.5.id|default:'' }}">
+                                        <input type="text" name="add_code_6" class="overlay-input" style="top: 65%; left: 9.5%; width: 14.8%;" value="{{ adds.5.subject_code|default:'' }}">
+                                        <input type="text" name="add_desc_6" class="overlay-input" style="top: 65%; left: 24.3%; width: 51.5%;" value="{{ adds.5.subject_description|default:'' }}">
+                                                                        
+                                        <div style="position: absolute; top: 68.5%; left: 23.5%; width: 26.5%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        <input type="text" class="overlay-input" style="top: 75%; left: 22%; width: 27%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+
+                                    <!-- ================== 9. EXTENUATING CIRCUMSTANCES ================== -->
+                                    {% elif 'Extenuating' in submission.template.title %}
+                                        <!-- PAGE 1 -->
+                                        <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                            <img src="{% static 'images/Extenuating1.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <input type="checkbox" name="non_medical_ground" class="overlay-checkbox" style="top: 17.5%; left: 14.5%;" {% if specific_data.is_non_medical_ground %}checked{% endif %}>
+                                            <input type="checkbox" name="medical_ground" class="overlay-checkbox" style="top: 23.5%; left: 14.5%;" {% if specific_data.is_medical_ground %}checked{% endif %}>
+
+                                            <input type="text" class="overlay-input" style="top: 41.5%; left: 31%; width: 60%;" value="{{ submission.submitter.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 44.8%; left: 31%; width: 19%;" value="{{ submission.submitter.student_profile.student_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 44.8%; left: 68.5%; width: 22.5%;" value="{{ submission.submitter.student_profile.ic_passport_no }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 48.7%; left: 31%; width: 21%; font-size: 0.7rem; line-height: 1;" value="{{ submission.submitter.email }}" readonly>                             
+                                            <input type="text" class="overlay-input" style="top: 48.7%; left: 68.5%; width: 22.5%;" value="{{ submission.submitter.student_profile.contact_number }}" readonly>
+                                            <textarea class="overlay-input" style="top: 52%; left: 31%; width: 19%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-10%);" readonly>{{ user.student_profile.programme.name }}</textarea>
+                                            <input type="text" class="overlay-input" style="top: 52%; left: 68.5%; width: 22.5%;" value="{{ submission.submitter.student_profile.get_campus_display }}" readonly>
+
+                                            <!-- PART II: List of Affected Assessment -->
+                                            <!-- Row 1 -->
+                                            <input type="text" name="ext_code_1" class="overlay-input" style="top: 72.3%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ submission.extenuating_assessments.all.0.course_code|default:'' }}" required>
+                                            <textarea name="ext_name_1" class="overlay-input" style="top: 71.4%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);" required>{{ submission.extenuating_assessments.all.0.course_name|default:'' }}</textarea>
+                                            <input type="date" name="ext_final_date_1" class="overlay-input allow-past" style="top: 72.1%; left: 34.7%; width: 14%;" value="{{ submission.extenuating_assessments.all.0.final_exam_date|date:'Y-m-d'|default:'' }}">
+                                            <select name="ext_final_status_1" class="overlay-input" style="top: 72.1%; left: 46.2%; width: 10.4%;">
+                                                <option value=""></option>
+                                                <option value="Present" {% if submission.extenuating_assessments.all.0.final_exam_attendance == 'Present' %}selected{% endif %}>Present</option>
+                                                <option value="Absent" {% if submission.extenuating_assessments.all.0.final_exam_attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                            <input type="text" name="ext_cont_type_1" class="overlay-input" style="top: 72.1%; left: 56.7%; width: 10.7%;" value="{{ submission.extenuating_assessments.all.0.continual_type|default:'' }}">
+                                            <input type="date" name="ext_cont_date_1" class="overlay-input allow-past" style="top: 72.1%; left: 67.5%; width: 14%;" value="{{ submission.extenuating_assessments.all.0.continual_date|date:'Y-m-d'|default:'' }}">
+                                            <input type="text" name="ext_cont_status_1" class="overlay-input" style="top: 72.1%; left: 79%; width: 11.5%;" value="{{ submission.extenuating_assessments.all.0.continual_status|default:'' }}">
+
+                                            <!-- Row 2 -->
+                                            <input type="text" name="ext_code_2" class="overlay-input" style="top: 75.9%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ submission.extenuating_assessments.all.1.course_code|default:'' }}">
+                                            <textarea name="ext_name_2" class="overlay-input" style="top: 75%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);">{{ submission.extenuating_assessments.all.1.course_name|default:'' }}</textarea>
+                                            <input type="date" name="ext_final_date_2" class="overlay-input allow-past" style="top: 75.7%; left: 34.7%; width: 14%;" value="{{ submission.extenuating_assessments.all.1.final_exam_date|date:'Y-m-d'|default:'' }}">
+                                            <select name="ext_final_status_2" class="overlay-input" style="top: 75.7%; left: 46.2%; width: 10.4%;">
+                                                <option value=""></option>
+                                                <option value="Present" {% if submission.extenuating_assessments.all.1.final_exam_attendance == 'Present' %}selected{% endif %}>Present</option>
+                                                <option value="Absent" {% if submission.extenuating_assessments.all.1.final_exam_attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                            <input type="text" name="ext_cont_type_2" class="overlay-input" style="top: 75.7%; left: 56.7%; width: 10.7%;" value="{{ submission.extenuating_assessments.all.1.continual_type|default:'' }}">
+                                            <input type="date" name="ext_cont_date_2" class="overlay-input allow-past" style="top: 75.7%; left: 67.5%; width: 14%;" value="{{ submission.extenuating_assessments.all.1.continual_date|date:'Y-m-d'|default:'' }}">
+                                            <input type="text" name="ext_cont_status_2" class="overlay-input" style="top: 75.7%; left: 79%; width: 11.5%;" value="{{ submission.extenuating_assessments.all.1.continual_status|default:'' }}">
+
+                                            <!-- Row 3 -->
+                                            <input type="text" name="ext_code_3" class="overlay-input" style="top: 79.6%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ submission.extenuating_assessments.all.2.course_code|default:'' }}">
+                                            <textarea name="ext_name_3" class="overlay-input" style="top: 78.7%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);">{{ submission.extenuating_assessments.all.2.course_name|default:'' }}</textarea>
+                                            <input type="date" name="ext_final_date_3" class="overlay-input allow-past" style="top: 79.4%; left: 34.7%; width: 14%;" value="{{ submission.extenuating_assessments.all.2.final_exam_date|date:'Y-m-d'|default:'' }}">
+                                            <select name="ext_final_status_3" class="overlay-input" style="top: 79.4%; left: 46.2%; width: 10.4%;">
+                                                <option value=""></option>
+                                                <option value="Present" {% if submission.extenuating_assessments.all.2.final_exam_attendance == 'Present' %}selected{% endif %}>Present</option>
+                                                <option value="Absent" {% if submission.extenuating_assessments.all.2.final_exam_attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                            <input type="text" name="ext_cont_type_3" class="overlay-input" style="top: 79.4%; left: 56.7%; width: 10.7%;" value="{{ submission.extenuating_assessments.all.2.continual_type|default:'' }}">
+                                            <input type="date" name="ext_cont_date_3" class="overlay-input allow-past" style="top: 79.4%; left: 67.5%; width: 14%;" value="{{ submission.extenuating_assessments.all.2.continual_date|date:'Y-m-d'|default:'' }}">
+                                            <input type="text" name="ext_cont_status_3" class="overlay-input" style="top: 79.4%; left: 79%; width: 11.5%;" value="{{ submission.extenuating_assessments.all.2.continual_status|default:'' }}">
+
+                                            <!-- Row 4 -->
+                                            <input type="text" name="ext_code_4" class="overlay-input" style="top: 83.4%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ submission.extenuating_assessments.all.3.course_code|default:'' }}">
+                                            <textarea name="ext_name_4" class="overlay-input" style="top: 82.5%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);">{{ submission.extenuating_assessments.all.3.course_name|default:'' }}</textarea>
+                                            <input type="date" name="ext_final_date_4" class="overlay-input allow-past" style="top: 83.2%; left: 34.7%; width: 14%;" value="{{ submission.extenuating_assessments.all.3.final_exam_date|date:'Y-m-d'|default:'' }}">
+                                            <select name="ext_final_status_4" class="overlay-input" style="top: 83.2%; left: 46.2%; width: 10.4%;">
+                                                <option value=""></option>
+                                                <option value="Present" {% if submission.extenuating_assessments.all.3.final_exam_attendance == 'Present' %}selected{% endif %}>Present</option>
+                                                <option value="Absent" {% if submission.extenuating_assessments.all.3.final_exam_attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                            <input type="text" name="ext_cont_type_4" class="overlay-input" style="top: 83.2%; left: 56.7%; width: 10.7%;" value="{{ submission.extenuating_assessments.all.3.continual_type|default:'' }}">
+                                            <input type="date" name="ext_cont_date_4" class="overlay-input allow-past" style="top: 83.2%; left: 67.5%; width: 14%;" value="{{ submission.extenuating_assessments.all.3.continual_date|date:'Y-m-d'|default:'' }}">
+                                            <input type="text" name="ext_cont_status_4" class="overlay-input" style="top: 83.2%; left: 79%; width: 11.5%;" value="{{ submission.extenuating_assessments.all.3.continual_status|default:'' }}">
+
+                                            <!-- Row 5 -->
+                                            <input type="text" name="ext_code_5" class="overlay-input" style="top: 87.2%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ submission.extenuating_assessments.all.4.course_code|default:'' }}">
+                                            <textarea name="ext_name_5" class="overlay-input" style="top: 86.3%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);">{{ submission.extenuating_assessments.all.4.course_name|default:'' }}</textarea>
+                                            <input type="date" name="ext_final_date_5" class="overlay-input allow-past" style="top: 87%; left: 34.7%; width: 14%;" value="{{ submission.extenuating_assessments.all.4.final_exam_date|date:'Y-m-d'|default:'' }}">
+                                            <select name="ext_final_status_5" class="overlay-input" style="top: 87%; left: 46.2%; width: 10.4%;">
+                                                <option value=""></option>
+                                                <option value="Present" {% if submission.extenuating_assessments.all.4.final_exam_attendance == 'Present' %}selected{% endif %}>Present</option>
+                                                <option value="Absent" {% if submission.extenuating_assessments.all.4.final_exam_attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                            <input type="text" name="ext_cont_type_5" class="overlay-input" style="top: 87%; left: 56.7%; width: 10.7%;" value="{{ submission.extenuating_assessments.all.4.continual_type|default:'' }}">
+                                            <input type="date" name="ext_cont_date_5" class="overlay-input allow-past" style="top: 87%; left: 67.5%; width: 14%;" value="{{ submission.extenuating_assessments.all.4.continual_date|date:'Y-m-d'|default:'' }}">
+                                            <input type="text" name="ext_cont_status_5" class="overlay-input" style="top: 87%; left: 79%; width: 11.5%;" value="{{ submission.extenuating_assessments.all.4.continual_status|default:'' }}">
+
+                                            <!-- Row 6 -->
+                                            <input type="text" name="ext_code_6" class="overlay-input" style="top: 90.9%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ submission.extenuating_assessments.all.5.course_code|default:'' }}">
+                                            <textarea name="ext_name_6" class="overlay-input" style="top: 90%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);">{{ submission.extenuating_assessments.all.5.course_name|default:'' }}</textarea>
+                                            <input type="date" name="ext_final_date_6" class="overlay-input allow-past" style="top: 90.7%; left: 34.7%; width: 14%;" value="{{ submission.extenuating_assessments.all.5.final_exam_date|date:'Y-m-d'|default:'' }}">
+                                            <select name="ext_final_status_6" class="overlay-input" style="top: 90.7%; left: 46.2%; width: 10.4%;">
+                                                <option value=""></option>
+                                                <option value="Present" {% if submission.extenuating_assessments.all.5.final_exam_attendance == 'Present' %}selected{% endif %}>Present</option>
+                                                <option value="Absent" {% if submission.extenuating_assessments.all.5.final_exam_attendance == 'Absent' %}selected{% endif %}>Absent</option>
+                                            </select>
+                                            <input type="text" name="ext_cont_type_6" class="overlay-input" style="top: 90.7%; left: 56.7%; width: 10.7%;" value="{{ submission.extenuating_assessments.all.5.continual_type|default:'' }}">
+                                            <input type="date" name="ext_cont_date_6" class="overlay-input allow-past" style="top: 90.7%; left: 67.5%; width: 14%;" value="{{ submission.extenuating_assessments.all.5.continual_date|date:'Y-m-d'|default:'' }}">
+                                            <input type="text" name="ext_cont_status_6" class="overlay-input" style="top: 90.7%; left: 79%; width: 11.5%;" value="{{ submission.extenuating_assessments.all.5.continual_status|default:'' }}">
+                                        </div>
+
+                                        <!-- PAGE 2 -->
+                                        <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                            <img src="{% static 'images/Extenuating2.png' %}" class="img-fluid w-100 border">
+                                            <textarea name="circumstances_details" class="overlay-input" style="top: 22.5%; left: 12.5%; width: 78%; height: 21%; resize: none;" required>{{ specific_data.circumstances_description }}</textarea>
+                                            <textarea name="supportive_evidence" class="overlay-input" style="top: 51.5%; left: 12.5%; width: 78%; height: 22%; resize: none;" required>{{ specific_data.supportive_evidence }}</textarea>
+                                        </div>
+
+                                        <!-- PAGE 3  -->
+                                        <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                            <img src="{% static 'images/Extenuating3.png' %}" class="img-fluid w-100 border">
+                                        </div>
+
+                                        <!-- PAGE 4 -->
+                                        <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                            <img src="{% static 'images/Extenuating4.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <input type="text" class="overlay-input" style="top: 24.5%; left: 16%; width: 23%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" readonly>
+                                            
+                                            <div style="position: absolute; top: 21.5%; left: 59%; width: 22%; height: 4.5%; z-index: 20; border: 2px dashed rgba(13, 110, 253, 0.5); background: rgba(13, 110, 253, 0.05); cursor: pointer;" onclick="document.getElementById('studentSigUpload').click()" title="Click to update signature">
+            
+                                            <img class="live-sig-preview" src="{{ submission.student_signature|default_if_none:'' }}" style="width: 100%; height: 100%; object-fit: contain; {% if not submission.student_signature %}display:none;{% endif %}">
+                                            
+                                            <!-- Placeholder text if no signature exists -->
+                                            {% if not submission.student_signature %}
+                                                <div style="text-align: center; font-size: 0.75rem; color: #0d6efd; margin-top: 4px; font-weight: bold;">Upload Signature</div>
+                                            {% endif %}
+                                        </div>
+                                        </div>
+
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Submission Actions -->
+            <div class="col-lg-4">
+                
+                <div class="card border-0 shadow-sm mt-0 border-top border-primary border-3" style="position: sticky; top: 2rem; z-index: 100;">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 fw-bold text-primary">📤 Submit Corrections</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-4">Please make sure you have applied the requested changes to your document before resubmitting for review.</p>
+                        
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Update Supporting Document (Optional)</label>
+                            <input type="file" name="supporting_document" class="form-control form-control-sm" multiple>
+                            <small class="text-muted" style="font-size: 0.75rem;">Uploading a new file will replace your current attachment.</small>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100 fw-bold mb-2">Resubmit Document</button>
+                        <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary w-100">Cancel Editing</a>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </form>
+    <!-- Validation Error Toast Container -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="validationToast" class="toast align-items-center text-white bg-danger border-0 d-none" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-bold">
+                    ⚠️ Please fill in all required fields before submitting.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function loadStudentSignature(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64String = e.target.result;
+                
+                // Send data to Django
+                document.getElementById('student_signature_data').value = base64String;
+                
+                // Update the live preview on the document
+                const previewImgs = document.querySelectorAll('.live-sig-preview');
+                previewImgs.forEach(img => {
+                    img.src = base64String;
+                    img.style.display = 'block';
+                    
+                    // Hide the "Upload Signature" text if it exists
+                    const placeholder = img.nextElementSibling;
+                    if (placeholder) placeholder.style.display = 'none';
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Select all the inputs from the Change Programme form
+        const changeProg = document.querySelector('input[name="req_change_programme"]');
+        const changeIntake = document.querySelector('input[name="req_change_intake"]');
+        const othersText = document.querySelector('input[name="req_others_specify"]');
+        
+        const reasonProg = document.querySelector('input[name="req_progression"]');
+        const reasonTrans = document.querySelector('input[name="req_transfer"]');
+
+        // Only run this if the Change Programme form is currently on the screen
+        if (changeProg) {
+            
+            // Main Options: Change Programme vs Change Intake
+            changeProg.addEventListener('change', function() {
+                if (this.checked) {
+                    changeIntake.checked = false;
+                    othersText.value = ''; 
+                } else {
+                    // If they uncheck the main box, uncheck its sub-reasons too
+                    reasonProg.checked = false;
+                    reasonTrans.checked = false;
+                }
+            });
+
+            changeIntake.addEventListener('change', function() {
+                if (this.checked) {
+                    changeProg.checked = false;
+                    reasonProg.checked = false;
+                    reasonTrans.checked = false;
+                    othersText.value = '';
+                }
+            });
+
+            // Typing in the "Others" box unchecks everything else
+            othersText.addEventListener('input', function() {
+                if (this.value.trim() !== '') {
+                    changeProg.checked = false;
+                    changeIntake.checked = false;
+                    reasonProg.checked = false;
+                    reasonTrans.checked = false;
+                }
+            });
+
+            // Sub-Reasons: Progression vs Transfer
+            reasonProg.addEventListener('change', function() {
+                if (this.checked) {
+                    reasonTrans.checked = false;
+                    // Auto-select the parent box
+                    changeProg.checked = true;
+                    changeIntake.checked = false;
+                    othersText.value = '';
+                }
+            });
+
+            reasonTrans.addEventListener('change', function() {
+                if (this.checked) {
+                    reasonProg.checked = false;
+                    changeProg.checked = true;
+                    changeIntake.checked = false;
+                    othersText.value = '';
+                }
+            });
+        }
+        
+        // Extenuating Circumstances: Medical vs Non-Medical
+        const medicalCb = document.querySelector('input[name="medical_ground"]');
+        const nonMedicalCb = document.querySelector('input[name="non_medical_ground"]');
+
+        // Only run this if the Extenuating form is currently on the screen
+        if (medicalCb && nonMedicalCb) {
+            medicalCb.addEventListener('change', function() {
+                if (this.checked) {
+                    nonMedicalCb.checked = false;
+                }
+            });
+
+            nonMedicalCb.addEventListener('change', function() {
+                if (this.checked) {
+                    medicalCb.checked = false;
+                }
+            });
+        }
+    });
+
+    function updateNewProgrammeCode(selectElement) {
+        // Find the option the user just clicked
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        
+        // Extract the data-code attribute from that specific option
+        const newCode = selectedOption.getAttribute('data-code');
+        
+        // Find the read-only input field and push the new code into it
+        const codeInput = document.getElementById('new_programme_code');
+        if (codeInput && newCode) {
+            codeInput.value = newCode;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('submissionForm');
+        const toastElement = document.getElementById('validationToast');
+        
+        let errorToast = null;
+        if (toastElement && typeof bootstrap !== 'undefined') {
+            errorToast = new bootstrap.Toast(toastElement, { delay: 4000 });
+        }
+        
+        if (form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    
+                    if (errorToast && toastElement) {
+                        toastElement.classList.remove('d-none');
+                        errorToast.show();
+                    }
+                }
+                
+                // This triggers the red CSS borders on the inputs
+                form.classList.add('was-validated');
+            }, false);
+        }
+    });
+
+</script>
+{% endblock %}

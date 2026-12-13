@@ -1,0 +1,799 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    @page {
+        size: A4 portrait;
+        margin: 0mm; 
+    }
+
+    @media print {
+        nav, .navbar, .fixed-top, header, aside, .sidebar, .no-print, .btn, .card-header, .pl-action-panel {
+            display: none !important;
+        }
+        
+        ::-webkit-scrollbar {
+            display: none !important;
+        }
+
+        body, html, main, #main-content, .content-wrapper, .app-content {
+            background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            margin-top: 0 !important;
+            margin-left: 0 !important; 
+            display: block !important; 
+            position: static !important; 
+            height: auto !important;
+            min-height: 0 !important; 
+            width: 100% !important;
+            max-width: 100% !important;
+            
+            overflow: visible !important; 
+            overflow-y: visible !important;
+            overflow-x: visible !important;
+            
+            -webkit-print-color-adjust: exact;
+        }
+
+        .container, .container-fluid, .row, .col-lg-8, .col-12, .card, .card-body {
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: none !important; 
+            display: block !important;
+            overflow: visible !important; 
+        }
+
+        /* Form Wrapper */
+        .document-page {
+            position: relative !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important; 
+            max-width: 100% !important;
+
+            height: 295mm !important; 
+            max-height: 295mm !important;
+
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+            page-break-before: avoid !important;
+            break-before: avoid !important;
+            
+            overflow: visible !important;
+        }
+        
+        .document-page img {
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* Lock font size */
+        .overlay-input {
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #000 !important;
+            font-weight: 600;
+            font-size: 11pt !important;
+            line-height: 1.2 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .document-page > img.w-100 {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 100% !important; 
+            max-height: 295mm !important; 
+            object-fit: contain !important; 
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+    }
+</style>
+<div class="container-fluid">
+    <div class="row g-4">
+        
+        <!-- LEFT COLUMN: The Filled Document -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold">📄 Document Viewer: {{ submission.template.title }}</h5>
+                </div>
+                <div class="card-body bg-light p-4">
+                    
+                    <style>
+                        .overlay-input:disabled {
+                            background-color: transparent !important;
+                            border: none !important;
+                            outline: none !important;
+                            color: #000 !important;
+                            box-shadow: none !important;
+                            opacity: 1 !important; 
+                            padding: 1 !important;
+                        }
+
+                        .overlay-checkbox:disabled {
+                            opacity: 1 !important;
+                        }
+
+                        .overlay-checkbox:disabled:checked {
+                            appearance: none !important;
+                            -webkit-appearance: none !important;
+                            background-color: #000000 !important; 
+                            border: 1px solid #000000 !important;
+                            border-radius: 3px;
+                            
+                            position: absolute !important; 
+                            
+                            width: 14px;  
+                            height: 14px;
+                        }
+
+                        .overlay-checkbox:disabled:checked::after {
+                            content: '✔';
+                            color: white;
+                            position: absolute;
+                            top: 50%;
+                            left: 50%;
+                            transform: translate(-50%, -50%);
+                            font-size: 10px;
+                            font-weight: bold;
+                        }
+                    </style>
+                    
+                    <div class="d-flex justify-content-between mb-3 no-print">
+                        <button type="button" class="btn btn-outline-secondary" onclick="history.back()">
+                            ← Back 
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                            <i class="bi bi-printer"></i> Print / Save as PDF
+                        </button>
+                    </div>
+                    
+                    <div style="overflow-x: auto; max-width: 100%;">
+        
+                        <div style="min-width: 800px; padding-bottom: 10px;">
+                            
+                            <div class="document-page position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                        
+                                <!-- ================== 1. APPEAL FORM ================== -->
+                                {% if 'Appeal' in submission.template.title %}
+                                    <img src="{% static 'images/ResultAppeal.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <input type="text" class="overlay-input" style="top: 31%; left: 31.5%; width: 54%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 32.5%; left: 31.5%; width: 54%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 34.1%; left: 31.5%; width: 54%;" value="{{ submission.submitter.student_profile.programme.name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 35.7%; left: 31.5%; width: 54%;" value="{{ submission.submitter.student_profile.programme.school.name }}" disabled>
+
+                                    <input type="text" class="overlay-input" style="top: 37.3%; left: 31.5%; width: 54%;" value="{{ specific_data.semester_term_snapshot }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 43.4%; left: 31.5%; width: 54%;" value="{{ specific_data.subject_title }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 45%; left: 31.5%; width: 54%;" value="{{ specific_data.subject_code }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 46.5%; left: 31.5%; width: 15%;" value="{{ specific_data.date_of_exam|date:'d/m/Y' }}" disabled>
+                                    <textarea class="overlay-input" style="top: 50%; left: 12%; width: 73.4%; height: 12%; resize: none;" disabled>{{ specific_data.appeal_description }}</textarea>
+
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 61%; left: 42%; width: 25%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 64.8%; left: 44%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+
+                                <!-- ================== 2. LEAVE FORM ================== -->
+                                {% elif 'Leave' in submission.template.title %}
+                                    <img src="{% static 'images/StudentLeave.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <input type="text" class="overlay-input" style="top: 27.8%; left: 25.2%; width: 44%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 31.2%; left: 25.2%; width: 44%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 34.5%; left: 25.2%; width: 44%;" value="{{ submission.submitter.student_profile.programme.name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 38%; left: 25.2%; width: 44%;" value="{{ submission.submitter.student_profile.contact_number }}" disabled>
+                                    
+                                    <textarea name="leave_reason" class="overlay-input" style="top: 41%; left: 6.5%; width: 83%; height: 5.5%; resize: none; text-indent: 182px; line-height: 2.3; overflow: hidden;" readonly>{{ specific_data.reason_for_leave }}</textarea>
+
+                                    <!-- 1-to-Many Grid Data via Loop -->
+                                    {% for cls in submission.leave_classes.all %}
+                                        <input type="text" class="overlay-input" style="top: calc(56.3% + ({{ forloop.counter0 }} * 2.8%)); left: 12%; width: 32.5%;" value="{{ cls.subject_info }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: calc(56.3% + ({{ forloop.counter0 }} * 2.8%)); left: 45.5%; width: 29%;" value="{{ cls.lecturer_name }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: calc(56.3% + ({{ forloop.counter0 }} * 2.8%)); left: 76%; width: 17.5%;" value="{{ cls.class_date }}" disabled>
+                                    {% endfor %}
+
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 77%; left: 7.5%; width: 16%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 82.9%; left: 11.5%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+                                    
+                                    {% if submission.workflow_status == 'APPROVED' and pl_log %}
+                                        <!-- PL Signature Image -->
+                                        {% if pl_log.signature_data %}
+                                            <img src="{{ pl_log.signature_data }}" style="position: absolute; top: 76.7%; left: 52%; width: 19%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                        
+                                        <!-- PL Name -->
+                                        <input type="text" class="overlay-input" style="top: 80.9%; left: 58%; width: 40%;" value="{{ pl_log.action_by.get_full_name }}" disabled>
+                                        
+                                        <!-- PL Approval Date -->
+                                        <input type="text" class="overlay-input" style="top: 82.9%; left: 58%; width: 15%;" value="{{ pl_log.action_date|date:'d/m/Y' }}" disabled>
+                                    {% endif %}
+
+                                <!-- ================== 3. RESIT FORM ================== -->
+                                {% elif 'Resit' in submission.template.title %}
+                                    <img src="{% static 'images/Resit.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <input type="text" class="overlay-input" style="top: 15.3%; left: 33%; width: 62%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 17.6%; left: 33%; width: 62%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 19.8%; left: 33%; width: 62%;" value="{{ submission.submitter.student_profile.programme.name }} / {{ submission.submitter.student_profile.intake }}" disabled>
+                                    
+                                    <input type="text" class="overlay-input" style="top: 24.5%; left: 33%; width: 19%;" value="{{ specific_data.semester_term_snapshot }}" disabled>
+
+                                    <!-- 1-to-Many Grid Data via Loop -->
+                                    {% for subject in submission.resit_subjects.all %}
+                                        <input type="text" class="overlay-input" style="top: calc(32.6% + ({{ forloop.counter0 }} * 2.3%)); left: 9.5%; width: 14.2%;" value="{{ subject.subject_code }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: calc(32.6% + ({{ forloop.counter0 }} * 2.3%)); left: 24%; width: 47%;" value="{{ subject.subject_title }}" disabled>
+                                    {% endfor %}
+
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 50%; left: 11%; width: 25.5%; height: 5.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 52.5%; left: 37%; width: 14%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+
+                                    {% if submission.workflow_status == 'APPROVED' and pl_log %}
+                                        <!-- PL Signature Image -->
+                                        {% if pl_log.signature_data %}
+                                            <img src="{{ pl_log.signature_data }}" style="position: absolute; top: 82.5%; left: 27%; width: 10%; height: 6.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                        
+                                        <!-- PL Name -->
+                                        <input type="text" class="overlay-input" style="top: 82.15%; left: 16%; width: 25%;" value="{{ pl_log.action_by.get_full_name }}" disabled>
+                                        
+                                        <!-- PL Approval Date -->
+                                        <input type="text" class="overlay-input" style="top: 85.2%; left: 15%; width: 15%;" value="{{ pl_log.action_date|date:'d/m/Y' }}" disabled>
+                                    {% endif %}
+
+                                <!-- ================== 4. DEFERMENT FORM ================== -->
+                                {% elif 'Deferment' in submission.template.title %}
+                                    <img src="{% static 'images/Deferment.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <textarea class="overlay-input" style="top: 14%; left: 35%; width: 27%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-50%);" disabled>{{ submission.submitter.student_profile.programme.school.name }}</textarea>
+                                    <input type="text" class="overlay-input" style="top: 13.5%; left: 75.5%; width: 14%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 15.5%; left: 35%; width: 27%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 16%; left: 75.5%; width: 14%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 17.6%; left: 35%; width: 62%;" value="{{ submission.submitter.student_profile.programme.name }} / {{ submission.submitter.student_profile.programme.code }}" disabled>
+                                    <textarea class="overlay-input" style="top: 20%; left: 35%; width: 54%; height: 4.5%; resize: none;" disabled>{{ submission.submitter.student_profile.correspondence_address }}</textarea>
+                                    <input type="text" class="overlay-input" style="top: 25.5%; left: 36%; width: 19%;" value="{{ submission.submitter.student_profile.contact_number }}" disabled>
+                                    <input type="email" class="overlay-input" style="top: 25.5%; left: 63%; width: 27%;" value="{{ submission.submitter.email }}" disabled>
+                                    
+                                    <textarea class="overlay-input" style="top: 30.5%; left: 11.5%; width: 78%; height: 5.5%; resize: none; line-height: 1.3;" disabled>{{ specific_data.reason_for_deferment }}</textarea>
+                                    
+                                    <input type="text" class="overlay-input" style="top: 36.3%; left: 30%; width: 16%;" value="{{ specific_data.start_date|date:'d/m/Y' }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 36.3%; left: 62%; width: 16%;" value="{{ specific_data.return_date|date:'d/m/Y' }}" disabled>
+                                    
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 45%; left: 11.5%; width: 28%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 50.5%; left: 27%; width: 21%;" value="{{ submission.submitter.student_profile.ic_passport_no }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 47.5%; left: 72%; width: 21%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+
+                                    {% if submission.workflow_status == 'APPROVED' and pl_log %}
+                                        <!-- PL Signature Image -->
+                                        {% if pl_log.signature_data %}
+                                            <img src="{{ pl_log.signature_data }}" style="position: absolute; top: 71.5%; left: 33%; width: 19%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                        
+                                        <!-- PL Name -->
+                                        <input type="text" class="overlay-input" style="top: 73.2%; left: 54%; width: 40%;" value="{{ pl_log.action_by.get_full_name }}" disabled>
+                                        
+                                        <!-- PL Approval Date -->
+                                        <input type="text" class="overlay-input" style="top: 74.8%; left: 17%; width: 15%;" value="{{ pl_log.action_date|date:'d/m/Y' }}" disabled>
+                                    {% endif %}
+
+                                <!-- ================== 5. COUNSELLING FORM ================== -->
+                                {% elif 'Counselling' in submission.template.title %}
+                                    <img src="{% static 'images/Counselling.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <input type="text" class="overlay-input" style="top: 21%; left: 30%; width: 38%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 23.5%; left: 30%; width: 38;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 26%; left: 30%; width: 38%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 28.4%; left: 30%; width: 38%;" value="{{ submission.submitter.student_profile.contact_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 31.1%; left: 30%; width: 57%;" value="{{ submission.submitter.student_profile.programme.code }} - {{ submission.submitter.student_profile.programme.name }}" disabled>
+                                    
+                                    <input type="text" class="overlay-input" style="top: 33.7%; left: 30%; width: 11%;" value="{{ specific_data.subject_code }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 33.7%; left: 41%; width: 36%;" value="{{ specific_data.subject_name }}" disabled>
+
+                                    <!-- Problem Checkboxes -->
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 42.25%; left: 7.55%;" {% if specific_data.is_prob_poor_attendance %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 44%; left: 7.55%;" {% if specific_data.is_prob_academic_performance %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 45.75%; left: 7.55%;" {% if specific_data.is_prob_attitude_problem %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 47.5%; left: 7.55%;" {% if specific_data.is_prob_others %}checked{% endif %} disabled>
+                                    <textarea class="overlay-input" style="top: 48.8%; left: 12%; width: 32%; height: 6%; resize: none; line-height: 1.25;" disabled>{{ specific_data.prob_others_specify }}</textarea>
+
+                                    <input type="text" class="overlay-input" style="top: 43.2%; left: 52.8%; width: 5.7%; text-align: center;" value="{{ specific_data.attendance_absent_days|default_if_none:'' }}" disabled>
+                                    <textarea class="overlay-input" style="top: 48.5%; left: 46.8%; width: 21%; height: 6.5%; resize: none; line-height: 1.25;" disabled>{{ specific_data.attendance_date_absent }}</textarea>
+
+                                    <textarea class="overlay-input" style="top: 45.2%; left: 69.5%; width: %; height: 5.5%; resize: none; line-height: 1.25;" disabled>{{ specific_data.assessment_coursework }}</textarea>
+
+                                    <input type="text" class="overlay-input" style="top: 51.5%; left: 70%; width: 18%;" value="{{ specific_data.assessment_mid_term }}" disabled>
+
+                                    <!-- Actions Taken -->
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 59.55%; left: 6.7%;" {% if specific_data.is_action_warning_letter %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 58.9%; left: 28.7%; width: 14%;" value="{{ specific_data.action_warning_letter_date }}" disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 61.3%; left: 6.7%;" {% if specific_data.is_action_email %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 60.7%; left: 22.4%; width: 14%;" value="{{ specific_data.action_email_date }}" disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 63.1%; left: 6.7%;" {% if specific_data.is_action_phone_call %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 62.4%; left: 25.6%; width: 14%;" value="{{ specific_data.action_phone_call_date }}" disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 64.8%; left: 6.7%;" {% if specific_data.is_action_personal_advice %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 64.2%; left: 29.2%; width: 14%;" value="{{ specific_data.action_personal_advice_date }}" disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 66.58%; left: 6.7%;" {% if specific_data.is_action_others %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 66%; left: 30%; width: 50%;" value="{{ specific_data.action_others_specify }}" disabled>
+
+                                    <textarea class="overlay-input" style="top: 76.3%; left: 5.5%; width: 77%; height: 5.5%; resize: none; text-indent: 115px; line-height: 1.15;" disabled>{{ specific_data.student_remarks }}</textarea>
+
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 84%; left: 5%; width: 24%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+
+
+                                <!-- ================== 6. WITHDRAW FORM ================== -->
+                                {% elif 'Withdraw' in submission.template.title %}
+                                    <img src="{% static 'images/WithdrawProg.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <textarea class="overlay-input" style="top: 12.5%; left: 27.5%; width: 25%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-50%);" disabled>{{ submission.submitter.student_profile.programme.school.name }}</textarea>
+                                    <input type="text" class="overlay-input" style="top: 12%; left: 73%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 14.5%; left: 27.5%; width: 25%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 14.5%; left: 73%; width: 15%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 17%; left: 27.5%; width: 45%;" value="{{ submission.submitter.student_profile.programme.name }}" disabled>
+                                    
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 24.6%; left: 12.1%;" {% if specific_data.is_transfer_partner %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 26%; left: 31.5%; width: 21%;" value="{{ specific_data.transfer_partner_inst_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 26%; left: 68.5%; width: 31%;" value="{{ specific_data.transfer_partner_prog_name }}" disabled>
+                                    
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 29%; left: 12.1%;" {% if specific_data.is_leave_other %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 30.5%; left: 30.5%; width: 22%;" value="{{ specific_data.leave_other_inst_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 30.5%; left: 68.5%; width: 31%;" value="{{ specific_data.leave_other_prog_name }}" disabled>
+                                    
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 33.9%; left: 24.5%;" {% if specific_data.is_reason_pers_family %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 33.9%; left: 32.5%;" {% if specific_data.is_reason_pers_financial %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 33.9%; left: 42.2%;" {% if specific_data.is_reason_pers_health %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 33.9%; left: 50%;" {% if specific_data.is_reason_pers_work %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 33.9%; left: 57%;" {% if specific_data.is_reason_pers_home_country %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 33.9%; left: 77.4%;" {% if specific_data.is_reason_pers_others %}checked{% endif %} disabled>
+                                    
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 35.3%; left: 26.6%;" {% if specific_data.is_reason_prog_cannot_cope %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 35.3%; left: 50.8%;" {% if specific_data.is_reason_prog_no_interest %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 35.3%; left: 72.6%;" {% if specific_data.is_reason_prog_others %}checked{% endif %} disabled>
+                                    
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 36.7%; left: 26%;" {% if specific_data.is_reason_qual_programme %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 36.7%; left: 37.8%;" {% if specific_data.is_reason_qual_staff %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 36.7%; left: 44.5%;" {% if specific_data.is_reason_qual_service %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 36.7%; left: 53%;" {% if specific_data.is_reason_qual_environment %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 36.7%; left: 65.5%;" {% if specific_data.is_reason_qual_others %}checked{% endif %} disabled>
+                                    
+                                    <textarea class="overlay-input" style="top: 40%; left: 9.5%; width: 85.5%; height: 6%; resize: none;" disabled>{{ specific_data.detailed_reasons_text }}</textarea>
+                                    
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 44%; left: 12%; width: 22%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 45.9%; left: 39%; width: 20%; text-align: center;" value="{{ submission.submitter.student_profile.ic_passport_no }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 45.9%; left: 70%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+
+                                    {% if submission.workflow_status == 'APPROVED' and pl_log %}
+                                        <!-- PL Signature Image -->
+                                        {% if pl_log.signature_data %}
+                                            <img src="{{ pl_log.signature_data }}" style="position: absolute; top: 58%; left: 46%; width: 10%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                        
+                                        <!-- PL Name -->
+                                        <input type="text" class="overlay-input" style="top: 60%; left: 61%; width: 15%;" value="{{ pl_log.action_by.get_full_name }}" disabled>
+                                        
+                                        <!-- PL Approval Date -->
+                                        <input type="text" class="overlay-input" style="top: 60%; left: 80%; width: 15%;" value="{{ pl_log.action_date|date:'d/m/Y' }}" disabled>
+                                    {% endif %}
+
+                                <!-- ================== 7. CHANGE PROGRAMME ================== -->
+                                {% elif 'Change' in submission.template.title %}
+                                    <img src="{% static 'images/ChangeProg.png' %}" class="img-fluid w-100 border">
+                                    
+                                    <input type="text" class="overlay-input" style="top: 13.5%; left: 26.5%; width: 36%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 13.5%; left: 76.5%; width: 13.5%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 19.3%; left: 38.2%;" {% if specific_data.is_req_change_programme %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 19.2%; left: 88%;" {% if specific_data.is_reason_progression %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 21.2%; left: 88%;" {% if specific_data.is_reason_transfer %}checked{% endif %} disabled>
+                                    <input type="checkbox" class="overlay-checkbox" style="top: 22.9%; left: 38.2%;" {% if specific_data.is_req_change_intake %}checked{% endif %} disabled>
+                                    <input type="text" class="overlay-input" style="top: 24.5%; left: 38%; width: 52%;" value="{{ specific_data.req_others_specify }}" disabled>
+
+                                    <input type="text" class="overlay-input" style="top: 28%; left: 38%; width: 61%;" value="{{ specific_data.previous_programme_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 31%; left: 38%; width: 19%;" value="{{ specific_data.previous_programme_code }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 31%; left: 68.5%; width: 21%;" value="{{ specific_data.previous_intake }}" disabled>
+
+                                    <input type="text" class="overlay-input" style="top: 35%; left: 38%; width: 61%;" value="{{ specific_data.new_programme_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 38%; left: 38%; width: 19%;" value="{{ specific_data.new_programme_code }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 38%; left: 68.5%; width: 21%;" value="{{ specific_data.new_intake }}" disabled>
+
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 40%; left: 33.5%; width: 20%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 42%; left: 68.5%; width: 15%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+
+                                    {% if submission.workflow_status == 'APPROVED' and pl_log %}
+                                        <!-- PL Signature Image -->
+                                        {% if pl_log.signature_data %}
+                                            <img src="{{ pl_log.signature_data }}" style="position: absolute; top: 47%; left: 45%; width: 10%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                        
+                                        <!-- PL Name -->
+                                        <input type="text" class="overlay-input" style="top: 49.7%; left: 56%; width: 19%;" value="{{ pl_log.action_by.get_full_name }}" disabled>
+                                        
+                                        <!-- PL Approval Date -->
+                                        <input type="text" class="overlay-input" style="top: 49.7%; left: 78%; width: 15%;" value="{{ pl_log.action_date|date:'d/m/Y' }}" disabled>
+                                    {% endif %}
+
+                                <!-- ================== 8. ADD/DROP ================== -->
+                                {% elif 'Add/Drop' in submission.template.title or 'Credit Note' in submission.template.title %}
+                                    <img src="{% static 'images/AddDrop.png' %}" class="img-fluid w-100 border">
+
+                                    <input type="text" class="overlay-input" style="top: 17.5%; left: 32.5%; width: 61%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 19.2%; left: 32.5%; width: 61%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 21%; left: 32.5%; width: 61%;" value="{{ submission.submitter.student_profile.intake }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 22.8%; left: 32.5%; width: 61%;" value="{{ submission.submitter.student_profile.programme.school.name }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 24.5%; left: 32.5%; width: 61%;" value="{{ specific_data.semester_snapshot }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 26.4%; left: 32.5%; width: 61%;" value="{{ submission.submitter.student_profile.programme.code }}" disabled>
+                                    <input type="text" class="overlay-input" style="top: 28.1%; left: 32.5%; width: 61%;" value="{{ submission.submitter.student_profile.programme.name }}" disabled>
+
+                                    <!-- Drops Grid Loop -->
+                                    {% for drop in drops %}
+                                        <input type="text" class="overlay-input" style="top: calc(32.7% + ({{ forloop.counter0 }} * 1.4%)); left: 9.5%; width: 14.5%;" value="{{ drop.subject_code }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: calc(32.7% + ({{ forloop.counter0 }} * 1.4%)); left: 24%; width: 50.4%;" value="{{ drop.subject_description }}" disabled>
+                                    {% endfor %}
+
+                                    <textarea class="overlay-input" style="top: 45%; left: 9.5%; width: 82.3%; height: 7.5%; resize: none;" disabled>{{ specific_data.justification_to_drop }}</textarea>
+
+                                    <!-- Adds Grid Loop -->
+                                    {% for add in adds %}
+                                        <input type="text" class="overlay-input" style="top: calc(56.5% + ({{ forloop.counter0 }} * 1.6%)); left: 9.5%; width: 14.8%;" value="{{ add.subject_code }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: calc(56.5% + ({{ forloop.counter0 }} * 1.6%)); left: 24.3%; width: 50%;" value="{{ add.subject_description }}" disabled>
+                                    {% endfor %}
+
+                                    {% if submission.student_signature %}
+                                        <img src="{{ submission.student_signature }}" style="position: absolute; top: 68.5%; left: 23.5%; width: 26.5%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                    {% endif %}
+                                    <input type="text" class="overlay-input" style="top: 75%; left: 22%; width: 27%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+
+                                    {% if submission.workflow_status == 'APPROVED' and pl_log %}
+                                        <!-- PL Signature Image -->
+                                        {% if pl_log.signature_data %}
+                                            <img src="{{ pl_log.signature_data }}" style="position: absolute; top: 68.5%; left: 70%; width: 10%; height: 4.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                        
+                                        <!-- PL Name -->
+                                        <input type="text" class="overlay-input" style="top: 75%; left: 59%; width: 28%;" value="{{ pl_log.action_by.get_full_name }}" disabled>
+                                        
+                                        <!-- PL Approval Date -->
+                                        <input type="text" class="overlay-input" style="top: 77.7%; left: 59%; width: 15%;" value="{{ pl_log.action_date|date:'d/m/Y' }}" disabled>
+                                    {% endif %}
+
+                                <!-- ================== 9. EXTENUATING CIRCUMSTANCES ================== -->
+                                {% elif 'Extenuating' in submission.template.title %}
+                                    <!-- PAGE 1 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating1.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="checkbox" class="overlay-checkbox" style="top: 17.5%; left: 14.5%;" {% if specific_data.is_non_medical_ground %}checked{% endif %} disabled>
+                                        <input type="checkbox" class="overlay-checkbox" style="top: 23.5%; left: 14.5%;" {% if specific_data.is_medical_ground %}checked{% endif %} disabled>
+
+                                        <input type="text" class="overlay-input" style="top: 41.5%; left: 31%; width: 60%;" value="{{ submission.submitter.get_full_name }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: 44.8%; left: 31%; width: 19%;" value="{{ submission.submitter.student_profile.student_number }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: 44.8%; left: 68.5%; width: 22.5%;" value="{{ submission.submitter.student_profile.ic_passport_no }}" disabled>
+                                        <input type="text" class="overlay-input" style="top: 48.7%; left: 31%; width: 21%; font-size: 0.7rem; line-height: 1;" value="{{ submission.submitter.email }}" disabled>                             
+                                        <input type="text" class="overlay-input" style="top: 48.7%; left: 68.5%; width: 22.5%;" value="{{ submission.submitter.student_profile.contact_number }}" disabled>
+                                        <textarea class="overlay-input" style="top: 52%; left: 31%; width: 19%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-10%);" disabled>{{ submission.submitter.student_profile.programme.name }}</textarea>
+                                        <input type="text" class="overlay-input" style="top: 52%; left: 68.5%; width: 22.5%;" value="{{ submission.submitter.student_profile.get_campus_display }}" disabled>
+
+
+                                        <!-- Extenuating Assessment Grid Loop -->
+                                        {% for assmnt in submission.extenuating_assessments.all %}
+                                        <input type="text" class="overlay-input" style="top: calc(72.3% + ({{ forloop.counter0 }} * 3.6%)); left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" value="{{ assmnt.course_code }}" disabled>
+                                        
+                                        <textarea class="overlay-input" style="top: calc(71.4% + ({{ forloop.counter0 }} * 3.6%)); left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(0%);" disabled>{{ assmnt.course_name }}</textarea>
+                                        
+                                        <input type="text" class="overlay-input" style="top: calc(72.1% + ({{ forloop.counter0 }} * 3.6%)); left: 34.7%; width: 14%;" value="{{ assmnt.final_exam_date }}" disabled>
+                                        
+                                        <!-- Select dropdown replaced with flat input -->
+                                        <input type="text" class="overlay-input" style="top: calc(72.1% + ({{ forloop.counter0 }} * 3.6%)); left: 46.2%; width: 10.4%; text-align: center;" value="{{ assmnt.final_exam_attendance }}" disabled>
+                                        
+                                        <input type="text" class="overlay-input" style="top: calc(72.1% + ({{ forloop.counter0 }} * 3.6%)); left: 56.7%; width: 10.7%;" value="{{ assmnt.continual_type }}" disabled>
+                                        
+                                        <input type="text" class="overlay-input" style="top: calc(72.1% + ({{ forloop.counter0 }} * 3.6%)); left: 67.5%; width: 14%;" value="{{ assmnt.continual_date }}" disabled>
+                                        
+                                        <input type="text" class="overlay-input" style="top: calc(72.1% + ({{ forloop.counter0 }} * 3.6%)); left: 79%; width: 11.5%;" value="{{ assmnt.continual_status }}" disabled>
+                                    {% endfor %}
+                                    </div>
+
+                                    <!-- PAGE 2 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating2.png' %}" class="img-fluid w-100 border">
+                                        <textarea class="overlay-input" style="top: 22.5%; left: 12.5%; width: 78%; height: 21%; resize: none;" disabled>{{ specific_data.circumstances_description }}</textarea>
+                                        <textarea class="overlay-input" style="top: 51.5%; left: 12.5%; width: 78%; height: 22%; resize: none;" disabled>{{ specific_data.supportive_evidence }}</textarea>
+                                    </div>
+
+                                    <!-- PAGE 3 (Intentionally Blank Wrapper) -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating3.png' %}" class="img-fluid w-100 border">
+                                    </div>
+
+                                    <!-- PAGE 4 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow bg-white" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating4.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="text" class="overlay-input" style="top: 24%; left: 16%; width: 23%;" value="{{ submission.date_submitted|date:'d/m/Y' }}" disabled>
+                                        
+                                        {% if submission.student_signature %}
+                                            <img src="{{ submission.student_signature }}" style="position: absolute; top: 23.5%; left: 59%; width: 22%; height: 2.5%; object-fit: contain; z-index: 20;">
+                                        {% endif %}
+                                    </div>
+
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Metadata & AI Classification -->
+        <div class="col-lg-4 d-print-none">
+            <!-- Details Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">Submission Details</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1 text-muted">Submission ID</p>
+                    <p class="fw-bold">SUB-2026-{{ submission.id|stringformat:"04d" }}</p>
+                    
+                    <p class="mb-1 text-muted">Submitted On</p>
+                    <p class="fw-bold">{{ submission.date_submitted|date:"d M Y, h:i A" }}</p>
+                    
+                    <p class="mb-1 text-muted">Current Status</p>
+                    <span class="badge bg-primary">{{ submission.get_workflow_status_display }}</span>
+                </div>
+            </div>
+
+            <!-- SUPPORTING DOCUMENTS CARD -->
+            {% if submission.attachments.exists %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">📎 Supporting Documents</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">The student attached the following evidence files:</p>
+                    <ul class="list-unstyled mb-0">
+                        {% for attachment in submission.attachments.all %}
+                            <li class="mb-2">
+                                <a href="{{ attachment.file.url }}" target="_blank" class="btn btn-outline-primary btn-sm w-100 text-start">
+                                    📄 View Attachment {{ forloop.counter }}
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+            
+
+            <!-- AI Classification Card -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold">🤖 AI Verification</h6>
+                    
+                    {% if submission.ai_classification %}
+                        <span class="badge bg-success">Verified</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Pending</span>
+                    {% endif %}
+                </div>
+                
+                <div class="card-body">
+                    {% if submission.ai_classification %}
+                        <p class="text-dark">{{ submission.ai_extracted_metadata }}</p>
+                        
+                        <div class="alert border-0 small mb-0 dynamic-ai-alert" data-score="{{ submission.ai_confidence_score }}">
+                            <strong>Confidence Score:</strong> {{ submission.ai_confidence_score }}<br>
+                            <strong>Detected Anomalies:</strong> {{ submission.anomaly_audit_notes|default:"No anomalies detected." }}
+                        </div>
+                    {% else %}
+                        <p class="text-muted small">OCR extraction and automated anomaly detection will be displayed here once processed by the classification pipeline.</p>
+                        
+                        <div class="alert alert-secondary border-0 small mb-0">
+                            <strong>Confidence Score:</strong> N/A<br>
+                            <strong>Detected Anomalies:</strong> None logged.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- OFFICIAL APPROVAL RECORD (Visible once processed) -->
+            {% if pl_log %}
+                <div class="card border-0 shadow-sm mt-4 border-top {% if submission.workflow_status == 'APPROVED' %}border-success{% else %}border-danger{% endif %} border-3">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 fw-bold {% if submission.workflow_status == 'APPROVED' %}text-success{% else %}text-danger{% endif %}">
+                            {% if submission.workflow_status == 'APPROVED' %}✅ Official Approval Record{% else %}❌ Rejection Record{% endif %}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <p class="small text-muted mb-1 fw-bold">Processed By</p>
+                                <p class="mb-0 fw-bold">{{ pl_log.action_by.get_full_name|default:pl_log.action_by.username }}</p>
+                                <p class="small text-muted">Programme Leader</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <p class="small text-muted mb-1 fw-bold">Date Processed</p>
+                                <p class="mb-0">{{ pl_log.action_date|date:"d M Y, h:i A" }}</p>
+                            </div>
+                        </div>
+                        
+                        {% if pl_log.remarks %}
+                        <div class="mb-3">
+                            <p class="small text-muted mb-1 fw-bold">Remarks</p>
+                            <div class="p-3 bg-light rounded text-dark border">
+                                {{ pl_log.remarks }}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if pl_log.signature_data %}
+                        <div class="mb-2">
+                            <p class="small text-muted mb-1 fw-bold">Official Signature</p>
+                            <div class="p-3 border rounded text-center bg-light" style="display: inline-block;">
+                                <img src="{{ pl_log.signature_data }}" alt="Programme Leader Signature" style="max-height: 80px; object-fit: contain;">
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+
+            <!-- PL ACTION PANEL (Only visible to PLs on PENDING forms) -->
+            {% if user.role == 'pl' and submission.workflow_status == 'PENDING' %}
+                <div class="card border-0 shadow-sm mt-4 border-top border-primary border-3 pl-action-panel">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 fw-bold text-primary">✍️ Programme Leader Decision</h6>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="{% url 'process_submission' submission.id %}" id="plActionForm">
+                            {% csrf_token %}
+                            
+                            <!-- Remarks -->
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted">Remarks (Required if returning to student)</label>
+                                <textarea name="pl_remarks" id="pl_remarks" class="form-control" rows="3" placeholder="Add any comments, conditions, or required changes here..."></textarea>
+                            </div>
+
+                            <!-- PL Signature Upload -->
+                            <div class="mb-4">
+                                <label class="form-label small fw-bold text-muted">Official Signature (Required for Approval)</label>
+                                <input type="hidden" name="pl_signature" id="pl_signature_data">
+                                
+                                <div class="border rounded p-3 text-center" style="cursor: pointer; background-color: rgba(13, 110, 253, 0.05); border-style: dashed !important;" onclick="document.getElementById('plSigUpload').click()" id="plSigPreviewContainer">
+                                    <span class="text-muted small fw-bold" id="plSigPlaceholderText">📤 Click to Upload Signature</span>
+                                    <img id="plSigPreviewImage" style="max-width: 100%; max-height: 80px; display: none; object-fit: contain; margin: 0 auto;">
+                                </div>
+                                <input type="file" id="plSigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadPLSignature(event)">
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                
+                                <!-- Reject -->
+                                <button type="submit" name="action" value="REJECT" class="btn btn-outline-danger px-4" onclick="return requireRemarks(event);">
+                                    Reject
+                                </button>
+                                
+                                <!-- Return to Student -->
+                                <button type="submit" name="action" value="ACTION_REQUIRED" class="btn btn-outline-warning px-4 text-dark" onclick="return requireRemarks(event);">
+                                    Return to Student
+                                </button>
+
+                                <!-- Dynamic Approval Button based on AI Anomaly -->
+                                {% if submission.has_anomaly %}
+                                    <button type="submit" name="action" value="APPROVE" class="btn btn-warning px-4 text-dark" id="btnApprove">
+                                        ⚠️ Override Anomaly & Approve
+                                    </button>
+                                {% else %}
+                                    <button type="submit" name="action" value="APPROVE" class="btn btn-success px-4" id="btnApprove">
+                                        Approve Submission
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- JavaScript to enforce remarks when returning -->
+                <script>
+                    function requireRemarks(event) {
+                        const remarksField = document.getElementById('pl_remarks');
+                        
+                        if (remarksField.value.trim() === "") {
+                            // Check which button was clicked using its value attribute
+                            const action = event.target.value;
+                            
+                            let message = "You must provide remarks.";
+                            if (action === "REJECT") {
+                                message = "You must provide remarks explaining why this submission is being rejected.";
+                            } else if (action === "ACTION_REQUIRED") {
+                                message = "You must provide remarks explaining what needs to be fixed before returning this to the student.";
+                            }
+                            
+                            alert(message);
+                            event.preventDefault(); // Stop form submission
+                            remarksField.focus();
+                            return false;
+                        }
+                        return true;
+                    }
+                    
+                <!-- JavaScript to handle the PL Signature Upload inside the panel -->
+                    function loadPLSignature(event) {
+                        const file = event.target.files[0];
+                        if (file) {
+                            const reader = new FileReader();
+                            reader.onload = function(e) {
+                                const base64String = e.target.result;
+                                
+                                document.getElementById('pl_signature_data').value = base64String;
+                                
+                                document.getElementById('plSigPlaceholderText').style.display = 'none';
+                                const previewImg = document.getElementById('plSigPreviewImage');
+                                previewImg.src = base64String;
+                                previewImg.style.display = 'block';
+                            };
+                            reader.readAsDataURL(file);
+                        }
+                    }
+                    
+                    document.getElementById('btnApprove').addEventListener('click', function(e) {
+                        if (!document.getElementById('pl_signature_data').value) {
+                            e.preventDefault();
+                            alert('A signature is required to approve this document.');
+                        }
+                    });
+                </script>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const alertBox = document.querySelector('.dynamic-ai-alert');
+        
+        if (alertBox) {
+            // Grab the score and convert it to a pure number
+            const scoreText = alertBox.getAttribute('data-score');
+            const score = parseInt(scoreText.replace('%', '').trim());
+            
+            // Apply the corresponding Bootstrap alert color
+            if (score >= 80) {
+                alertBox.classList.add('alert-success');  // Green
+            } else if (score >= 50) {
+                alertBox.classList.add('alert-warning');  // Yellow
+            } else {
+                alertBox.classList.add('alert-danger');   // Red
+            }
+        }
+    });
+</script>
+
+{% endblock %}

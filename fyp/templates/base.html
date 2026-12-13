@@ -1,0 +1,371 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EDMS Portal - University Document Management</title>
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      /* UI Design Pattern Colours */
+      :root {
+        --primary-navy: #0d1b2a;
+        --action-blue: #0d6efd;
+        --pending-yellow: #ffc107;
+        --alert-red: #dc3545;
+        --success-green: #198754;
+        --bg-light: #f8f9fa;
+      }
+
+      body {
+        background-color: var(--bg-light);
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      .sidebar {
+        background-color: var(--primary-navy);
+        color: white;
+        /* Scrollbar styling for the sidebar */
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .sidebar::-webkit-scrollbar-thumb {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 3px;
+      }
+
+      .sidebar a {
+        color: #adb5bd;
+        text-decoration: none;
+        padding: 10px 15px;
+        display: block;
+        border-radius: 5px;
+        margin-bottom: 5px;
+      }
+
+      .sidebar a:hover,
+      .sidebar a.active {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+
+      .card {
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        border-radius: 10px;
+      }
+
+      /* Form Overlay Input Styles */
+      .overlay-input {
+        position: absolute;
+        background-color: rgba(
+          13,
+          110,
+          253,
+          0.05
+        ); 
+        border: 1px solid rgba(13, 110, 253, 0.3);
+        border-radius: 3px;
+        padding: 2px 5px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        color: #0d1b2a;
+        outline: none;
+        transition: all 0.2s;
+      }
+
+      .overlay-input:focus {
+        background-color: rgba(255, 255, 255, 0.9);
+        border-color: #0d6efd;
+        box-shadow: 0 0 5px rgba(13, 110, 253, 0.5);
+      }
+
+      .overlay-checkbox {
+        position: absolute;
+        transform: scale(1.4);
+        cursor: pointer;
+      }
+
+      /* Styling for the clickable headers and sorting arrows */
+      th.sort-header {
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.2s;
+      }
+      th.sort-header:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+      }
+      th.sort-header::after {
+        content: " \2195"; /* Up/Down arrow */
+        font-size: 0.8em;
+        opacity: 0.3;
+        margin-left: 5px;
+      }
+      th.sort-asc::after {
+        content: " \2191"; /* Up arrow */
+        opacity: 1;
+      }
+      th.sort-desc::after {
+        content: " \2193"; /* Down arrow */
+        opacity: 1;
+      }
+    </style>
+  </head>
+<body>
+    <!-- Mobile Header (Visible only on phones) -->
+    <header class="navbar navbar-light bg-light d-md-none px-3 py-2 border-bottom mb-3">
+        <span class="navbar-brand fw-bold mb-0">EDMS Portal</span>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </header>
+
+    <!-- Main Layout Container -->
+    <div class="container-fluid">
+        <div class="row">
+            
+            <!-- Sidebar Navigation (Collapses to 0px on mobile, fixed column on desktop) -->
+            {% if user.is_authenticated %}
+            
+            <nav id="sidebarMenu" class="col-md-2 d-md-block sidebar collapse py-4 sticky-top vh-100 overflow-y-auto bg-dark text-white">
+                
+                <!-- Sidebar Content -->
+                <div class="nav flex-column px-2">
+                    <div class="text-center mb-4">
+                        <h5 class="fw-bold text-white">EDMS Portal</h5>
+                        <div class="text-white fs-5 mt-2">{{ user.get_full_name }}</div>
+                    </div>
+
+                    <hr class="text-secondary" />
+
+                    {% if user.role == 'student' %}
+                    <a href="{% url 'student_dashboard' %}" class="nav-link text-white">🏠 Home</a>
+                    <a href="{% url 'student_submissions' %}" class="nav-link text-white">📂 All Submissions</a>
+                    
+                    {% elif user.role == 'pl' %}
+                    <a href="{% url 'programme_leader_dashboard' %}" class="nav-link text-white active">⏳ Pending Endorsements</a>
+                    <a href="{% url 'pl_anomalies' %}" class="nav-link text-white">🚨 AI Anomaly Centre</a>
+
+                    {% elif user.role == 'admin' %}
+                    <a href="{% url 'admin_dashboard' %}" class="nav-link text-white">🛡️ Master Approval Queue</a>
+                    <a href="{% url 'admin_locks' %}" class="nav-link text-white">🔒 Document Lock Controls</a>
+                    {% endif %}
+
+                    {% if user.role == 'pl' or user.role == 'admin' %}
+                    <a href="{% url 'semantic_search' %}" class="nav-link text-white">🔍 AI Semantic Search</a>
+                    {% endif %}
+
+                    <a href="{% url 'logout_view' %}" class="nav-link text-danger mt-5">🚪 Log Out</a>
+                </div>
+            </nav>
+            {% endif %}
+            
+            <!-- Main Content Area -->
+            <main class="col-md-10 ms-sm-auto px-md-4 py-4 vh-100 overflow-y-auto">
+                {% block content %} {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Floating Toast Notification Container -->
+    <div
+      class="toast-container position-fixed bottom-0 end-0 p-3"
+      style="z-index: 1055"
+    >
+      {% if messages %} {% for message in messages %}
+      <div
+        class="toast align-items-center border-0 shadow bg-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}success{% endif %} {% if message.tags == 'warning' %}text-dark{% else %}text-white{% endif %}"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+      >
+        <div class="d-flex">
+          <div class="toast-body fw-bold">{{ message }}</div>
+          <button
+            type="button"
+            class="btn-close {% if message.tags != 'warning' %}btn-close-white{% endif %} me-2 m-auto"
+            data-bs-dismiss="toast"
+            aria-label="Close"
+          ></button>
+        </div>
+      </div>
+      {% endfor %} {% endif %}
+    </div>
+
+    <!-- JavaScript to auto-show the toast -->
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        var toastElList = [].slice.call(document.querySelectorAll(".toast"));
+        var toastList = toastElList.map(function (toastEl) {
+          // Toast disappears after 4 seconds (4000ms)
+          return new bootstrap.Toast(toastEl, { delay: 4000 });
+        });
+        toastList.forEach((toast) => toast.show());
+      });
+
+      document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll("table.table-sortable").forEach((table) => {
+          table.querySelectorAll("th.sort-header").forEach((header) => {
+            header.addEventListener("click", () => {
+              const tbody = table.querySelector("tbody");
+              const rows = Array.from(tbody.querySelectorAll("tr"));
+              const index = Array.from(header.parentNode.children).indexOf(
+                header,
+              );
+
+              // Determine current sort direction
+              const isAscending = header.classList.contains("sort-asc");
+
+              // Clear arrows from all headers in this table
+              table.querySelectorAll("th").forEach((th) => {
+                th.classList.remove("sort-asc", "sort-desc");
+              });
+
+              // Apply new arrow direction
+              header.classList.add(isAscending ? "sort-desc" : "sort-asc");
+
+              // Sort the rows
+              rows.sort((a, b) => {
+                const aText = a.children[index].innerText.trim();
+                const bText = b.children[index].innerText.trim();
+
+                // UPDATED: Strip out absolutely everything except numbers and decimals
+                const aNum = parseFloat(aText.replace(/[^0-9.]/g, ""));
+                const bNum = parseFloat(bText.replace(/[^0-9.]/g, ""));
+
+                // If both columns contain valid numbers, sort numerically
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                  return isAscending ? bNum - aNum : aNum - bNum;
+                }
+
+                // Fallback to alphabetical sorting (for names, statuses, etc.)
+                return isAscending
+                  ? bText.localeCompare(aText)
+                  : aText.localeCompare(bText);
+              });
+
+              // Append the sorted rows back to the table body
+              rows.forEach((row) => tbody.appendChild(row));
+            });
+          });
+        });
+      });
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const today = new Date();
+        const currentYear = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const day = String(today.getDate()).padStart(2, "0");
+
+        // Define our three date boundaries
+        const todayStr = `${currentYear}-${month}-${day}`;
+        const futureStr = `${currentYear + 5}-${month}-${day}`;
+        const pastStr = `${currentYear - 1}-${month}-${day}`; 
+
+        // Select ALL date inputs
+        const dateInputs = document.querySelectorAll('input[type="date"]');
+
+        dateInputs.forEach((input) => {
+          // Fields that need historical dates (e.g., missed exams)
+          if (input.classList.contains("allow-past")) {
+            if (!input.hasAttribute("min")) {
+              input.setAttribute("min", pastStr); 
+            }
+            if (!input.hasAttribute("max")) {
+              input.setAttribute("max", futureStr); 
+            }
+          }
+          else {
+            if (!input.hasAttribute("min")) {
+              input.setAttribute("min", todayStr); 
+            }
+            if (!input.hasAttribute("max")) {
+              input.setAttribute("max", futureStr); 
+            }
+          }
+        });
+      });
+    </script>
+
+    {% if user.is_authenticated %}
+    <!-- The hidden audio player -->
+    <audio
+      id="demoAlertSound"
+      src="{% static 'audio/notification-ping.mp3' %}"
+      preload="auto"
+    ></audio>
+
+    <!-- SweetAlert2 for a beautiful, modern popup -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let lastCheckTime = new Date().toISOString();
+
+        setInterval(function() {
+            // Capture the time for this specific check window
+            const pollTime = new Date().toISOString();
+            
+            const checkUrl = "{% url 'live_status_check' %}?last_checked=" + encodeURIComponent(lastCheckTime);
+            
+            fetch(checkUrl, { cache: "no-store" })
+                .then(response => response.json())
+                .then(data => {
+                    // Advance our baseline timestamp only after a successful ping
+                    lastCheckTime = pollTime;
+
+                    const path = window.location.pathname.toLowerCase();
+                    const isFormPage = path.includes('upload') || path.includes('edit') || path.includes('view');
+                    const isDashboard = path.includes('leader') || path.includes('admin-dashboard') || path.endsWith('/student/') || path.includes('submissions');
+                    const isTablePage = isDashboard && !isFormPage;
+
+                    console.log("AJAX Check ->", data, "| isTablePage:", isTablePage);
+
+                    if (data.has_update) {
+                        if (data.silent_reload) {
+                            if (isTablePage) {
+                              // Make the log generic so it applies to both Admin and PL
+                              console.log("New submission detected! Refreshing dashboard...");
+                              window.location.reload();
+                          }
+                        } else {
+                            // STUDENT LOGIC
+                            document.getElementById('demoAlertSound').play().catch(e => console.log('Audio autoplay prevented'));
+                            
+                            Swal.fire({
+                                title: 'Status Updated!',
+                                text: `Your ${data.doc_title} is now ${data.status}.`,
+                                icon: 'info',
+                                toast: true,
+                                position: 'top-end',
+                                showConfirmButton: false,
+                                timer: 3500,
+                                timerProgressBar: true,
+                            });
+                            
+                            if (isTablePage) {
+                                setTimeout(() => { window.location.reload(); }, 3500);
+                            }
+                        }
+                    }
+                })
+                .catch(error => console.error('Error fetching live updates:', error));
+        }, 5000); 
+    </script>
+    {% endif %}
+  </body>
+</html>

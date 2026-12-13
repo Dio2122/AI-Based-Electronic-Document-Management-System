@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <div class="card bg-danger text-white border-0 shadow-sm mb-4">
+        <div class="card-body py-3">
+            <h5 class="mb-1 fw-bold">⚠️ AI Anomaly Flag & Risk Control Centre</h5>
+            <small>Dedicated triage workspace for documents flagged with AI discrepancies requiring Programme Leader override.</small>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% for doc in flagged_docs %}
+        <div class="col-md-6">
+            <div class="card border-danger shadow-sm h-100">
+                <div class="card-header bg-danger bg-opacity-10 border-bottom-0 py-3 d-flex justify-content-between">
+                    <div>
+                        <span class="fw-bold text-danger d-block">SUB-2026-{{ doc.id|stringformat:"04d" }}</span>
+                        
+                        <small class="text-dark">{{ doc.submitter.get_full_name }} ({{ doc.submitter.student_profile.student_number }})</small>
+                    </div>
+                    <span class="badge bg-danger align-self-start">AI Flag Alert</span>
+                </div>
+                <div class="card-body">
+                    <h6 class="fw-bold">{{ doc.template.title }}</h6>
+                    <div class="alert alert-danger py-2 my-3 border-0 small">
+                        <strong>Detected Anomaly:</strong><br>
+                        ❌ {{ doc.anomaly_audit_notes|default:"Missing Medical Signature / Unreadable OCR Text" }}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <small class="text-muted">Submitted: {{ doc.date_submitted|date:"d M Y" }}</small>
+                        
+                        <a href="{% url 'view_submission' doc.id %}" class="btn btn-sm btn-outline-danger fw-bold">Review & Resolve</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-success text-center py-5 shadow-sm border-0">
+                <h5 class="fw-bold mb-1">✅ Queue is Clear</h5>
+                <p class="text-muted mb-0">No active anomalies detected by the AI classification system.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

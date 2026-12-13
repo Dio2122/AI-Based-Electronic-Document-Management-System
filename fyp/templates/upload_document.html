@@ -1,0 +1,924 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Form Overlay Input Styles */
+    .overlay-input {
+        position: absolute;
+        background-color: rgba(13, 110, 253, 0.05); /* Very faint blue */
+        border: 1px solid rgba(13, 110, 253, 0.3);
+        border-radius: 3px;
+        padding: 2px 5px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        color: #0d1b2a;
+        outline: none;
+        transition: all 0.2s;
+        z-index: 10; /* Forces them above the image */
+    }
+
+    .overlay-input:focus {
+        background-color: rgba(255, 255, 255, 0.9);
+        border-color: #0d6efd;
+        box-shadow: 0 0 5px rgba(13, 110, 253, 0.5);
+        z-index: 20;
+    }
+
+    .overlay-checkbox {
+        position: absolute;
+        transform: scale(1.4);
+        cursor: pointer;
+        z-index: 10;
+    }
+
+    /* Only triggers after a failed submit attempt */
+    .was-validated .overlay-input:invalid {
+        border-color: #dc3545 !important;
+        background-color: rgba(220, 53, 69, 0.1) !important;
+        box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+    }
+</style>
+<form method="POST" action="{% url 'upload_document' template.id %}" id="submissionForm" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="form_data" id="form_data_payload">
+
+    <div class="container-fluid pb-5">
+        
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary btn-sm mb-3 shadow-sm border-2 fw-bold">
+                    &larr; Back to Dashboard
+                </a>
+                <h4 class="fw-bold mb-0">📝 {{ template.title }}</h4>
+                <p class="text-muted small">Please fill in the required fields on the document below.</p>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-dark text-white py-2 d-flex justify-content-between align-items-center">
+                        <small class="fw-bold">📄 Document Viewer</small>
+                        
+                        <!-- Zoom Controls -->
+                        <div class="btn-group btn-group-sm shadow-sm" role="group">
+                            <button type="button" class="btn btn-outline-light px-3" onclick="zoomOut()">➖</button>
+                            <button type="button" class="btn btn-outline-light px-3" onclick="resetZoom()">Reset</button>
+                            <button type="button" class="btn btn-outline-light px-3" onclick="zoomIn()">➕</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Document Container -->
+                    <div class="card-body bg-light p-4 text-center" style="border: 1px solid #dee2e6;">
+                        <div style="overflow-x: auto; max-width: 100%;">
+                            
+                            <div style="min-width: 800px;">
+                                <!-- Frontend Routing -->
+                                {% if 'Extenuating' in template.title %}
+                                    <!-- 4-Page Stack -->
+                                    <!-- PAGE 1 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating1.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <!-- GROUNDS FOR APPLICATION -->
+                                        <input type="checkbox" name="non_medical_ground" class="overlay-checkbox" style="top: 17.5%; left: 14.5%;">
+                                        <input type="checkbox" name="medical_ground" class="overlay-checkbox" style="top: 23.5%; left: 14.5%;">
+
+                                        <!-- PART I: Detail of Student -->
+                                        <input type="text" class="overlay-input" style="top: 41.5%; left: 31%; width: 60%;" value="{{ user.get_full_name }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 44.8%; left: 31%; width: 19%;" value="{{ user.student_profile.student_number }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 44.8%; left: 68.5%; width: 22.5%;" value="{{ user.student_profile.ic_passport_no }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 48.7%; left: 31%; width: 21%; font-size: 0.7rem; line-height: 1;" value="{{ user.email }}" readonly>
+                                        <input type="text" class="overlay-input" style="top: 48.7%; left: 68.5%; width: 22.5%;" value="{{ user.student_profile.contact_number }}" readonly>
+                                        <textarea class="overlay-input" style="top: 52%; left: 31%; width: 19%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-10%);" readonly>{{ user.student_profile.programme.name }}</textarea>
+                                        <input type="text" class="overlay-input" style="top: 52%; left: 68.5%; width: 22.5%;" value="{{ user.student_profile.get_campus_display }}" readonly>
+
+                                        <!-- PART II: List of Affected Assessment -->
+                                        <input type="text" name="ext_code_1" class="overlay-input" style="top: 72.3%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;" required>
+                                        <textarea name="ext_name_1" class="overlay-input" style="top: 71.4%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);" required></textarea>
+                                        <input type="date" name="ext_final_date_1" class="overlay-input allow-past" style="top: 72.1%; left: 34.7%; width: 14%;">
+                                        <select name="ext_final_status_1" class="overlay-input" style="top: 72.1%; left: 46.2%; width: 10.4%;">
+                                            <option value=""></option>
+                                            <option value="Present">Present</option>
+                                            <option value="Absent">Absent</option>
+                                        </select>
+                                        <input type="text" name="ext_cont_type_1" class="overlay-input" style="top: 72.1%; left: 56.7%; width: 10.7%;">
+                                        <input type="date" name="ext_cont_date_1" class="overlay-input allow-past" style="top: 72.1%; left: 67.5%; width: 14%;">
+                                        <input type="text" name="ext_cont_status_1" class="overlay-input" style="top: 72.1%; left: 79%; width: 11.5%;">
+                                        
+                                        <input type="text" name="ext_code_2" class="overlay-input" style="top: 75.9%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;">
+                                        <textarea name="ext_name_2" class="overlay-input" style="top: 75%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);"></textarea>
+                                        <input type="date" name="ext_final_date_2" class="overlay-input allow-past" style="top: 75.7%; left: 34.7%; width: 14%;">
+                                        <select name="ext_final_status_2" class="overlay-input" style="top: 75.7%; left: 46.2%; width: 10.4%;">
+                                            <option value=""></option>
+                                            <option value="Present">Present</option>
+                                            <option value="Absent">Absent</option>
+                                        </select>
+                                        <input type="text" name="ext_cont_type_2" class="overlay-input" style="top: 75.7%; left: 56.7%; width: 10.7%;">
+                                        <input type="date" name="ext_cont_date_2" class="overlay-input allow-past" style="top: 75.7%; left: 67.5%; width: 14%;">
+                                        <input type="text" name="ext_cont_status_2" class="overlay-input" style="top: 75.7%; left: 79%; width: 11.5%;">
+
+                                        <input type="text" name="ext_code_3" class="overlay-input" style="top: 79.6%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;">
+                                        <textarea name="ext_name_3" class="overlay-input" style="top: 78.7%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);"></textarea>
+                                        <input type="date" name="ext_final_date_3" class="overlay-input allow-past" style="top: 79.4%; left: 34.7%; width: 14%;">
+                                        <select name="ext_final_status_3" class="overlay-input" style="top: 79.4%; left: 46.2%; width: 10.4%;">
+                                            <option value=""></option>
+                                            <option value="Present">Present</option>
+                                            <option value="Absent">Absent</option>
+                                        </select>
+                                        <input type="text" name="ext_cont_type_3" class="overlay-input" style="top: 79.4%; left: 56.7%; width: 10.7%;">
+                                        <input type="date" name="ext_cont_date_3" class="overlay-input allow-past" style="top: 79.4%; left: 67.5%; width: 14%;">
+                                        <input type="text" name="ext_cont_status_3" class="overlay-input" style="top: 79.4%; left: 79%; width: 11.5%;">
+                                        
+                                        <input type="text" name="ext_code_4" class="overlay-input" style="top: 83.4%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;">
+                                        <textarea name="ext_name_4" class="overlay-input" style="top: 82.5%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);"></textarea>
+                                        <input type="date" name="ext_final_date_4" class="overlay-input allow-past" style="top: 83.2%; left: 34.7%; width: 14%;">
+                                        <select name="ext_final_status_4" class="overlay-input" style="top: 83.2%; left: 46.2%; width: 10.4%;">
+                                            <option value=""></option>
+                                            <option value="Present">Present</option>
+                                            <option value="Absent">Absent</option>
+                                        </select>
+                                        <input type="text" name="ext_cont_type_4" class="overlay-input" style="top: 83.2%; left: 56.7%; width: 10.7%;">
+                                        <input type="date" name="ext_cont_date_4" class="overlay-input allow-past" style="top: 83.2%; left: 67.5%; width: 14%;">
+                                        <input type="text" name="ext_cont_status_4" class="overlay-input" style="top: 83.2%; left: 79%; width: 11.5%;">
+
+                                        <input type="text" name="ext_code_5" class="overlay-input" style="top: 87.2%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;">
+                                        <textarea name="ext_name_5" class="overlay-input" style="top: 86.3%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);"></textarea>
+                                        <input type="date" name="ext_final_date_5" class="overlay-input allow-past" style="top: 87%; left: 34.7%; width: 14%;">
+                                        <select name="ext_final_status_5" class="overlay-input" style="top: 87%; left: 46.2%; width: 10.4%;">
+                                            <option value=""></option>
+                                            <option value="Present">Present</option>
+                                            <option value="Absent">Absent</option>
+                                        </select>
+                                        <input type="text" name="ext_cont_type_5" class="overlay-input" style="top: 87%; left: 56.7%; width: 10.7%;">
+                                        <input type="date" name="ext_cont_date_5" class="overlay-input allow-past" style="top: 87%; left: 67.5%; width: 14%;">
+                                        <input type="text" name="ext_cont_status_5" class="overlay-input" style="top: 87%; left: 79%; width: 11.5%;">
+                                        
+                                        <input type="text" name="ext_code_6" class="overlay-input" style="top: 90.9%; left: 11.9%; width: 8.5%; font-size: 0.7rem; line-height: 1;">
+                                        <textarea name="ext_name_6" class="overlay-input" style="top: 90%; left: 20%; width: 14.8%; height: auto; min-height: 2.5rem; font-size: 0.7rem; line-height: 1; resize: none; overflow: hidden; transform: translateY(-0%);"></textarea>
+                                        <input type="date" name="ext_final_date_6" class="overlay-input allow-past" style="top: 90.7%; left: 34.7%; width: 14%;">
+                                        <select name="ext_final_status_6" class="overlay-input" style="top: 90.7%; left: 46.2%; width: 10.4%;">
+                                            <option value=""></option>
+                                            <option value="Present">Present</option>
+                                            <option value="Absent">Absent</option>
+                                        </select>
+                                        <input type="text" name="ext_cont_type_6" class="overlay-input" style="top: 90.7%; left: 56.7%; width: 10.7%;">
+                                        <input type="date" name="ext_cont_date_6" class="overlay-input allow-past" style="top: 90.7%; left: 67.5%; width: 14%;">
+                                        <input type="text" name="ext_cont_status_6" class="overlay-input" style="top: 90.7%; left: 79%; width: 11.5%;">
+                                    </div>
+
+                                    <!-- PAGE 2 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating2.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <textarea name="circumstances_details" class="overlay-input" style="top: 22.5%; left: 12.5%; width: 78%; height: 21%; resize: none;" placeholder="Explain details of circumstances..." required></textarea>
+                                        
+                                        <textarea name="supportive_evidence" class="overlay-input" style="top: 51.5%; left: 12.5%; width: 78%; height: 22%; resize: none;" placeholder="List supportive evidence here..." required></textarea>
+                                    </div>
+
+                                    <!-- PAGE 3 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating3.png' %}" class="img-fluid w-100 border">
+                                    </div>
+
+                                    <!-- PAGE 4 -->
+                                    <div class="document-page mb-4 position-relative mx-auto shadow" style="max-width: 800px;">
+                                        <img src="{% static 'images/Extenuating4.png' %}" class="img-fluid w-100 border">
+                                        
+                                        <input type="date" name="signature_date" class="overlay-input" style="top: 24%; left: 16%; width: 23%;" required>
+                                        
+                                        <input type="hidden" name="student_signature" id="signature_data">
+                                        <div style="position: absolute; top: 21.5%; left: 59%; width: 22%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                            onclick="document.getElementById('sigUpload').click()" id="sigPreviewContainer" class="overlay-input rounded-0 border-0 border-bottom">
+                                            <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload Signature</span>
+                                            <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                        </div>
+                                        <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                    </div>
+
+                                {% else %}
+                                    <!-- Single Page Forms -->
+                                    <div class="document-page position-relative mx-auto shadow" style="max-width: 800px;">
+                                        {% if 'Leave' in template.title %}
+                                            <img src="{% static 'images/StudentLeave.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- STUDENT DETAILS -->
+                                            <input type="text" class="overlay-input" style="top: 27.8%; left: 25.2%; width: 44%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 31.2%; left: 25.2%; width: 44%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 34.5%; left: 25.2%; width: 44%;" value="{{ user.student_profile.programme.name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 38%; left: 25.2%; width: 44%;" value="{{ user.student_profile.contact_number }}" readonly>
+                                            
+                                            <!-- REASON FOR LEAVE -->
+                                            <!-- REASON FOR LEAVE -->
+                                            <textarea name="leave_reason" class="overlay-input" 
+                                                style="top: 41%; left: 6.5%; width: 83%; height: 7.5%; resize: none; text-indent: 180px; line-height: 2.3; overflow: hidden;" 
+                                                placeholder="Start typing reason here..." required></textarea>
+
+                                            <!-- ABSENT CLASSES GRID -->
+                                            <!-- Row 1 -->
+                                            <input type="text" name="class_subject_1" class="overlay-input" style="top: 56.3%; left: 12%; width: 32.5%;" required>
+                                            <input type="text" name="class_lecturer_1" class="overlay-input" style="top: 56.3%; left: 45.5%; width: 29%;" required>
+                                            <input type="text" name="class_date_1" class="overlay-input" style="top: 56.3%; left: 76%; width: 17.5%;" placeholder="e.g. 27/10, 07/06" required>
+                                            
+                                            <!-- Row 2 -->
+                                            <input type="text" name="class_subject_2" class="overlay-input" style="top: 59.2%; left: 12%; width: 32.5%;">
+                                            <input type="text" name="class_lecturer_2" class="overlay-input" style="top: 59.2%; left: 45.5%; width: 29%;">
+                                            <input type="text" name="class_date_2" class="overlay-input" style="top: 59.2%; left: 76%; width: 17.5%;">
+                                            
+                                            <!-- Row 3 -->
+                                            <input type="text" name="class_subject_3" class="overlay-input" style="top: 62%; left: 12%; width: 32.5%;">
+                                            <input type="text" name="class_lecturer_3" class="overlay-input" style="top: 62%; left: 45.5%; width: 29%;">
+                                            <input type="text" name="class_date_3" class="overlay-input" style="top: 62%; left: 76%; width: 17.5%;">
+
+                                            <!-- Row 4 -->
+                                            <input type="text" name="class_subject_4" class="overlay-input" style="top: 65%; left: 12%; width: 32.5%;">
+                                            <input type="text" name="class_lecturer_4" class="overlay-input" style="top: 65%; left: 45.5%; width: 29%;">
+                                            <input type="text" name="class_date_4" class="overlay-input" style="top: 65%; left: 76%; width: 17.5%;">
+                                            
+                                            <!-- Row 5 -->
+                                            <input type="text" name="class_subject_5" class="overlay-input" style="top: 67.8%; left: 12%; width: 32.5%;">
+                                            <input type="text" name="class_lecturer_5" class="overlay-input" style="top: 67.8%; left: 45.5%; width: 29%;">
+                                            <input type="text" name="class_date_5" class="overlay-input" style="top: 67.8%; left: 76%; width: 17.5%;">
+                                            
+                                            <!-- Row 6 -->
+                                            <input type="text" name="class_subject_6" class="overlay-input" style="top: 70.6%; left: 12%; width: 32.5%;">
+                                            <input type="text" name="class_lecturer_6" class="overlay-input" style="top: 70.6%; left: 45.5%; width: 29%;">
+                                            <input type="text" name="class_date_6" class="overlay-input" style="top: 70.6%; left: 76%; width: 17.5%;">
+
+
+                                            <!-- SIGNATURE SECTION -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <!-- Upload Widget -->
+                                            <div style="position: absolute; top: 77%; left: 7.5%; width: 16%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" id="sigPreviewContainer" class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- Date -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 82.9%; left: 11.5%; width: 15%;" required>
+                                        {% elif 'Resit' in template.title %}
+                                            <img src="{% static 'images/Resit.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- HEADER: Auto-populated from database (Read-only) -->
+                                            <input type="text" class="overlay-input" style="top: 15.3%; left: 33%; width: 62%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 17.6%; left: 33%; width: 62%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 19.8%; left: 33%; width: 62%;" value="{{ user.student_profile.programme.name }} / {{ user.student_profile.intake }}" readonly>
+                                            
+                                            <!-- SEMESTER/TERM -->
+                                            <input type="text" name="semester_term" class="overlay-input" style="top: 24.5%; left: 33%; width: 19%;" placeholder="e.g., Jan 2027" required>
+
+                                            <!-- RESIT SUBJECTS GRID -->
+                                            <!-- Row 1 -->
+                                            <input type="text" name="subject_code_1" class="overlay-input" style="top: 32.6%; left: 9.5%; width: 14.2%;" required>
+                                            <input type="text" name="subject_title_1" class="overlay-input" style="top: 32.6%; left: 24%; width: 47%;" required>
+
+                                            <!-- Row 2 -->
+                                            <input type="text" name="subject_code_2" class="overlay-input" style="top: 34.9%; left: 9.5%; width: 14.2%;">
+                                            <input type="text" name="subject_title_2" class="overlay-input" style="top: 34.9%; left: 24%; width: 47%;">
+
+                                            <!-- Row 3 -->
+                                            <input type="text" name="subject_code_3" class="overlay-input" style="top: 37.3%; left: 9.5%; width: 14.2%;">
+                                            <input type="text" name="subject_title_3" class="overlay-input" style="top: 37.3%; left: 24%; width: 47%;">
+
+                                            <!-- Row 4 -->
+                                            <input type="text" name="subject_code_4" class="overlay-input" style="top: 39.6%; left: 9.5%; width: 14.2%;">
+                                            <input type="text" name="subject_title_4" class="overlay-input" style="top: 39.6%; left: 24%; width: 47%;">
+
+                                            
+                                            <!-- SIGNATURE & DATE  -->
+                                            <!-- HIDDEN SIGNATURE INPUT -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <!-- SIGNATURE UPLOAD PREVIEW AREA -->
+                                            <div style="position: absolute; top: 50%; left: 11%; width: 25.5%; height: 5.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" 
+                                                id="sigPreviewContainer" 
+                                                class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload Signature</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            
+                                            <!-- Hidden file input for signature -->
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- Date picker -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 52.5%; left: 37%; width: 14%;" required>
+                                        {% elif 'Appeal' in template.title %}
+                                            <img src="{% static 'images/ResultAppeal.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- DETAILS OF STUDENT (Auto-populated where possible) -->
+                                            <input type="text" class="overlay-input" style="top: 31%; left: 31.5%; width: 54%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 32.5%; left: 31.5%; width: 54%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 34.1%; left: 31.5%; width: 54%;" value="{{ user.student_profile.programme.name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 35.7%; left: 31.5%; width: 54%;" value="{{ user.student_profile.programme.school.name }}" readonly>
+
+                                            <!-- Manual Inputs for Student Details -->
+                                            <input type="text" name="semester_term" class="overlay-input" style="top: 37.3%; left: 31.5%; width: 54%;" placeholder="e.g., Jan 2027" required>
+
+                                            <!-- DETAILS OF APPEAL -->
+                                            <input type="text" name="subject_title" class="overlay-input" style="top: 43.4%; left: 31.5%; width: 54%;" required>
+                                            <input type="text" name="subject_code" class="overlay-input" style="top: 45%; left: 31.5%; width: 54%;" required>
+                                            <input type="date" name="date_of_examination" class="overlay-input allow-past" style="top: 46.5%; left: 31.5%; width: 15%;" required>
+                                            
+                                            <!-- Description uses a textarea to fit the large blank box -->
+                                            <textarea name="appeal_description" class="overlay-input" style="top: 50%; left: 12%; width: 73.4%; height: 12%; resize: none;" placeholder="Provide details of your appeal here..." required></textarea>
+
+                                            <!-- SIGNATURE & DATE -->
+                                            <!-- Hidden Signature Input -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <!-- Signature Upload Preview Area -->
+                                            <div style="position: absolute; top: 61%; left: 42%; width: 25%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" 
+                                                id="sigPreviewContainer" 
+                                                class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload Signature</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            
+                                            <!-- Hidden file input -->
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- Date picker -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 64.8%; left: 44%; width: 15%;" required>
+                                        {% elif 'Counselling' in template.title %}
+                                            <img src="{% static 'images/Counselling.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- HEADER: Auto-populated from database (Read-only) -->
+                                            <input type="text" class="overlay-input" style="top: 21%; left: 30%; width: 38%;" value="{% now 'd/m/Y' %}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 23.5%; left: 30%; width: 38%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 26%; left: 30%; width: 38%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 28.4%; left: 30%; width: 38%;" value="{{ user.student_profile.contact_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 31.1%; left: 30%; width: 57%;" value="{{ user.student_profile.programme.code }} - {{ user.student_profile.programme.name }}" readonly>
+                                            
+                                            <!-- SUBJECT CODE & NAME -->
+                                            <input type="text" name="subject_code" class="overlay-input" style="top: 33.7%; left: 30%; width: 11%;" placeholder="Code" required>
+                                            <input type="text" name="subject_name" class="overlay-input" style="top: 33.7%; left: 41%; width: 36%;" placeholder="Subject Name" required>
+
+                                            <!-- COUNSELLING PROBLEM -->
+                                            <input type="checkbox" name="is_prob_poor_attendance" class="overlay-checkbox" style="top: 42.25%; left: 7.55%;">
+                                            <input type="checkbox" name="is_prob_academic_performance" class="overlay-checkbox" style="top: 44%; left: 7.55%;">
+                                            <input type="checkbox" name="is_prob_attitude_problem" class="overlay-checkbox" style="top: 45.75%; left: 7.55%;">
+                                            <input type="checkbox" name="is_prob_others" class="overlay-checkbox" style="top: 47.5%; left: 7.55%;">
+                                            <textarea name="prob_others_specify" class="overlay-input" style="top: 48.8%; left: 12%; width: 32%; height: 6%; resize: none; line-height: 1.25;" placeholder="Specify..."></textarea>
+
+                                            <!-- ATTENDANCE BOX -->
+                                            <input type="number" name="attendance_absent_days" class="overlay-input" style="top: 43.2%; left: 52.8%; width: 5.7%; text-align: center;">
+                                            <textarea name="attendance_date_absent" class="overlay-input" style="top: 48.5%; left: 46.8%; width: 21%; height: 6.5%; resize: none; line-height: 1.25;" placeholder="Dates"></textarea>
+
+                                            <!-- ASSESSMENT BOX -->
+                                            <textarea name="assessment_coursework" class="overlay-input" style="top: 45.2%; left: 69.5%; width: %; height: 5.5%; resize: none; line-height: 1.25;"></textarea>
+
+                                            <input type="text" name="assessment_mid_term" class="overlay-input" style="top: 51.5%; left: 70%; width: 18%;">
+
+                                            <!-- ACTION TAKEN -->
+                                            <input type="checkbox" name="is_action_warning_letter" class="overlay-checkbox" style="top: 59.55%; left: 6.7%;">
+                                            <input type="date" name="action_warning_letter_date" class="overlay-input allow-past" style="top: 58.9%; left: 28.7%; width: 14%;" placeholder="DD/MM/YYYY">
+
+                                            <input type="checkbox" name="is_action_email" class="overlay-checkbox" style="top: 61.3%; left: 6.7%;">
+                                            <input type="date" name="action_email_date" class="overlay-input allow-past" style="top: 60.7%; left: 22.4%; width: 14%;" placeholder="DD/MM/YYYY">
+
+                                            <input type="checkbox" name="is_action_phone_call" class="overlay-checkbox" style="top: 63.1%; left: 6.7%;">
+                                            <input type="date" name="action_phone_call_date" class="overlay-input allow-past" style="top: 62.4%; left: 25.6%; width: 14%;" placeholder="DD/MM/YYYY">
+
+                                            <input type="checkbox" name="is_action_personal_advice" class="overlay-checkbox" style="top: 64.8%; left: 6.7%;">
+                                            <input type="date" name="action_personal_advice_date" class="overlay-input allow-past" style="top: 64.2%; left: 29.2%; width: 14%;" placeholder="DD/MM/YYYY">
+
+                                            <input type="checkbox" name="is_action_others" class="overlay-checkbox" style="top: 66.58%; left: 6.7%;">
+                                            <input type="text" name="action_others_specify" class="overlay-input" style="top: 66%; left: 30%; width: 50%;" placeholder="Specify action...">
+
+                                            <!-- STUDENT REMARKS -->
+                                            <textarea name="student_remarks" class="overlay-input" 
+                                                style="top: 76.3%; left: 5.5%; width: 77%; height: 5.5%; resize: none; text-indent: 115px; line-height: 1.15; overflow: hidden;" 
+                                                placeholder="Student's Remarks..." required></textarea>
+
+
+                                            <!-- HIDDEN SIGNATURE INPUT -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+
+                                            <!-- SIGNATURE UPLOAD PREVIEW AREA -->
+                                            <div style="position: absolute; top: 84%; left: 5%; width: 24%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" 
+                                                id="sigPreviewContainer" 
+                                                class="overlay-input rounded-0 border-0 border-bottom">
+                                                
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Click to Upload Signature</span>
+                                                
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            
+                                            <!-- Actual hidden file input -->
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                        {% elif 'Deferment' in template.title %}
+                                            <img src="{% static 'images/Deferment.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- HEADER DETAILS -->
+                                            <textarea class="overlay-input" style="top: 14%; left: 35%; width: 27%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-50%);" readonly>{{ user.student_profile.programme.school.name }}</textarea>
+                                            <input type="text" class="overlay-input" style="top: 13.5%; left: 75.5%; width: 14%;" value="{% now 'd/m/Y' %}" readonly>
+                                            
+                                            <input type="text" class="overlay-input" style="top: 15.5%; left: 34%; width: 27%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 16%; left: 75.5%; width: 14%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            
+                                            <input type="text" class="overlay-input" style="top: 17.6%; left: 34%; width: 62%;" value="{{ user.student_profile.programme.name }} / {{ user.student_profile.programme.code }}" readonly>
+                                            
+                                            <textarea class="overlay-input" style="top: 20%; left: 35%; width: 54%; height: 4.5%; resize: none;" readonly>{{ user.student_profile.correspondence_address }}</textarea>
+                                            
+                                            <!-- CONTACT INFO -->
+                                            <input type="text" class="overlay-input" style="top: 25.5%; left: 36%; width: 19%;" value="{{ user.student_profile.contact_number }}" readonly>
+                                            <input type="email" class="overlay-input" style="top: 25.5%; left: 63%; width: 27%;" value="{{ user.email }}" readonly>
+                                            
+                                            <!-- REASON FOR DEFERMENT -->
+                                            <textarea name="deferment_reason" class="overlay-input" style="top: 30.5%; left: 11.5%; width: 78%; height: 5.5%; resize: none; line-height: 1.3;" placeholder="State your reason here..." required></textarea>
+                                            
+                                            <!-- DATES -->
+                                            <input type="date" name="deferment_start" class="overlay-input" style="top: 36.3%; left: 30%; width: 16%;" required>
+                                            <input type="date" name="return_date" class="overlay-input" style="top: 36.3%; left: 61%; width: 16%;" required>
+                                            
+                                            <!-- SIGNATURE SECTION -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <div style="position: absolute; top: 45%; left: 11.5%; width: 28%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" id="sigPreviewContainer" class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- DATE NEXT TO SIGNATURE -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 47.5%; left: 72%; width: 15%;" required>
+
+                                            <!-- IC / PASSPORT -->
+                                            <input type="text" class="overlay-input" style="top: 50.5%; left: 27%; width: 21%;" value="{{ user.student_profile.ic_passport_no }}" readonly>
+                                        {% elif 'Withdraw' in template.title %}
+                                            <img src="{% static 'images/WithdrawProg.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- HEADER DETAILS -->
+                                            <!-- Auto-populated -->
+                                            <textarea class="overlay-input" style="top: 12.5%; left: 27.5%; width: 25%; height: auto; min-height: 1.8rem; font-size: 0.8rem; line-height: 1.1; resize: none; overflow: hidden; transform: translateY(-50%);" readonly>{{ user.student_profile.programme.school.name }}</textarea>
+                                            <input type="text" class="overlay-input" style="top: 14.5%; left: 27.5%; width: 25%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 17%; left: 27%; width: 45%;" value="{{ user.student_profile.programme.name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 14.5%; left: 73%; width: 15%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            
+                                            <!-- Manual Date -->
+                                            <input type="date" name="request_date" class="overlay-input" style="top: 12%; left: 73%; width: 15%;" required>
+                                            
+                                            <!-- REASON FOR WITHDRAWAL -->
+                                            <!-- Transfer to Partner Institution -->
+                                            <input type="checkbox" name="transfer_partner_cb" class="overlay-checkbox" style="top: 24.6%; left: 12.1%;">
+                                            <input type="text" name="partner_institution_name" class="overlay-input" style="top: 26%; left: 31.5%; width: 21%;">
+                                            <input type="text" name="partner_programme_name" class="overlay-input" style="top: 26%; left: 68.5%; width: 31%;">
+                                            
+                                            <!-- Leave for Other Institution -->
+                                            <input type="checkbox" name="leave_other_cb" class="overlay-checkbox" style="top: 29%; left: 12.1%;">
+                                            <input type="text" name="other_institution_name" class="overlay-input" style="top: 30.5%; left: 30.5%; width: 22%;">
+                                            <input type="text" name="other_programme_name" class="overlay-input" style="top: 30.5%; left: 68.5%; width: 31%;">
+                                            
+                                            <!-- Personal Reason Checkboxes -->
+                                            <input type="checkbox" name="pr_family" class="overlay-checkbox" style="top: 33.9%; left: 24.5%;">
+                                            <input type="checkbox" name="pr_financial" class="overlay-checkbox" style="top: 33.9%; left: 32.5%;">
+                                            <input type="checkbox" name="pr_health" class="overlay-checkbox" style="top: 33.9%; left: 42.2%;">
+                                            <input type="checkbox" name="pr_work" class="overlay-checkbox" style="top: 33.9%; left: 50%;">
+                                            <input type="checkbox" name="pr_return_home" class="overlay-checkbox" style="top: 33.9%; left: 57%;">
+                                            <input type="checkbox" name="pr_others" class="overlay-checkbox" style="top: 33.9%; left: 77.4%;">
+                                            
+                                            <!-- Programme Reason Checkboxes -->
+                                            <input type="checkbox" name="prog_not_cope" class="overlay-checkbox" style="top: 35.3%; left: 26.6%;">
+                                            <input type="checkbox" name="prog_no_interest" class="overlay-checkbox" style="top: 35.3%; left: 50.8%;">
+                                            <input type="checkbox" name="prog_others" class="overlay-checkbox" style="top: 35.3%; left: 72.6%;">
+                                            
+                                            <!-- Quality at UOWMG Checkboxes -->
+                                            <input type="checkbox" name="qual_programme" class="overlay-checkbox" style="top: 36.7%; left: 26%;">
+                                            <input type="checkbox" name="qual_staff" class="overlay-checkbox" style="top: 36.7%; left: 37.8%;">
+                                            <input type="checkbox" name="qual_service" class="overlay-checkbox" style="top: 36.7%; left: 44.5%;">
+                                            <input type="checkbox" name="qual_environment" class="overlay-checkbox" style="top: 36.7%; left: 53%;">
+                                            <input type="checkbox" name="qual_others" class="overlay-checkbox" style="top: 36.7%; left: 65.5%;">
+                                            
+                                            <!-- DETAILS OF REASON -->
+                                            <textarea name="withdrawal_details" class="overlay-input" style="top: 40%; left: 9.5%; width: 85.5%; height: 6%; resize: none;" placeholder="Please provide details for the above reasons..." required></textarea>
+                                            
+                                            <!-- SIGNATURE SECTION -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <!-- Upload Widget -->
+                                            <div style="position: absolute; top: 44%; left: 12%; width: 22%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" id="sigPreviewContainer" class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- IC / Passport No -->
+                                            <input type="text" class="overlay-input" style="top: 45.9%; left: 39%; width: 20%; text-align: center;" value="{{ user.student_profile.ic_passport_no }}" readonly>
+                                            
+                                            <!-- Manual Date -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 45.9%; left: 70%; width: 15%;" required>
+                                        {% elif 'Change' in template.title %}
+                                            <img src="{% static 'images/ChangeProg.png' %}" class="img-fluid w-100 border">
+                                            
+                                            <!-- STUDENT DETAILS (Read-only) -->
+                                            <input type="text" class="overlay-input" style="top: 13.5%; left: 26.5%; width: 39%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 13.5%; left: 76.5%; width: 13.5%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            
+                                            <!-- REQUEST FOR (Checkboxes & Text) -->
+                                            <input type="checkbox" name="req_change_programme" class="overlay-checkbox" style="top: 19.3%; left: 38.2%;">
+                                            <input type="checkbox" name="req_progression" class="overlay-checkbox" style="top: 19.2%; left: 88%;">
+                                            <input type="checkbox" name="req_transfer" class="overlay-checkbox" style="top: 21.2%; left: 88%;">
+                                            
+                                            <input type="checkbox" name="req_change_intake" class="overlay-checkbox" style="top: 22.9%; left: 38.2%;">
+                                            
+                                            <!-- "Others" text box -->
+                                            <input type="text" name="req_others_specify" class="overlay-input" style="top: 24.5%; left: 38%; width: 52%;" placeholder="Please specify if Others...">
+
+                                            <!-- PREVIOUS / CURRENT PROGRAMME (Auto-populated & Read-only) -->
+                                            <input type="text" class="overlay-input" style="top: 28%; left: 38%; width: 61%;" value="{{ user.student_profile.programme.name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 31%; left: 38%; width: 19%;" value="{{ user.student_profile.programme.code }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 31%; left: 68.5%; width: 21%;" value="{{ user.student_profile.intake }}" readonly>
+
+                                            <!-- NEW / ADDITIONAL PROGRAMME -->
+                                            <select name="new_programme" class="overlay-input" style="top: 35%; left: 38%; width: 61%; cursor: pointer;" onchange="updateNewProgrammeCode(this)" required>
+                                                <option value="" disabled selected>Select a new programme...</option>
+                                                {% for prog in programmes %}
+                                                    <option value="{{ prog.id }}" data-code="{{ prog.code }}">{{ prog.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            
+                                            <input type="text" name="new_programme_code" id="new_programme_code" class="overlay-input" style="top: 38%; left: 38%; width: 19%; background-color: rgba(13, 110, 253, 0.05);" readonly>
+                                            <input type="text" name="new_intake" class="overlay-input" style="top: 38%; left: 68.5%; width: 21%;" placeholder="e.g. Jan 2027" required>
+
+                                            <!-- SIGNATURE & DATE -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <div style="position: absolute; top: 40%; left: 33.5%; width: 20%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" id="sigPreviewContainer" class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            
+                                            <!-- Hidden file input -->
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- Date picker -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 42%; left: 68.5%; width: 15%;" required>
+                                        {% elif 'Add/Drop' in template.title or 'Credit Note' in template.title %}
+                                            <img src="{% static 'images/AddDrop.png' %}" class="img-fluid w-100 border">
+
+                                            <!-- STUDENT'S DETAILS TABLE -->
+                                            <!-- Auto-populated -->
+                                            <input type="text" class="overlay-input" style="top: 17.5%; left: 32.5%; width: 61%;" value="{{ user.get_full_name }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 19.2%; left: 32.5%; width: 61%;" value="{{ user.student_profile.student_number }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 21%; left: 32.5%; width: 61%;" value="{{ user.student_profile.intake }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 22.8%; left: 32.5%; width: 61%;" value="{{ user.student_profile.programme.school.name }}" readonly>
+                                            
+                                            <!-- Manual Input -->
+                                            <input type="text" name="current_semester" class="overlay-input" style="top: 24.5%; left: 32.5%; width: 61%;" placeholder="e.g., Year 2 Sem 1" required>
+                                            
+                                            <!-- Auto-populated -->
+                                            <input type="text" class="overlay-input" style="top: 26.4%; left: 32.5%; width: 61%;" value="{{ user.student_profile.programme.code }}" readonly>
+                                            <input type="text" class="overlay-input" style="top: 28.1%; left: 32.5%; width: 61%;" value="{{ user.student_profile.programme.name }}" readonly>
+
+                                            <!-- SUBJECT(S) TO BE DROPPED GRID -->
+                                            <!-- Row 1 -->
+                                            <input type="text" name="drop_code_1" class="overlay-input" style="top: 32.7%; left: 9.5%; width: 14.5%;">
+                                            <input type="text" name="drop_desc_1" class="overlay-input" style="top: 32.7%; left: 24%; width: 52%;">
+                                            
+                                            <!-- Row 2 -->
+                                            <input type="text" name="drop_code_2" class="overlay-input" style="top: 34.3%; left: 9.5%; width: 14.5%;">
+                                            <input type="text" name="drop_desc_2" class="overlay-input" style="top: 34.3%; left: 24%; width: 52%;">
+                                            
+                                            <!-- Row 3 -->
+                                            <input type="text" name="drop_code_3" class="overlay-input" style="top: 35.7%; left: 9.5%; width: 14.5%;">
+                                            <input type="text" name="drop_desc_3" class="overlay-input" style="top: 35.7%; left: 24%; width: 52%;">
+                                            
+                                            <!-- Row 4 -->
+                                            <input type="text" name="drop_code_4" class="overlay-input" style="top: 37.1%; left: 9.5%; width: 14.5%;">
+                                            <input type="text" name="drop_desc_4" class="overlay-input" style="top: 37.1%; left: 24%; width: 52%;">
+                                            
+                                            <!-- Row 5 -->
+                                            <input type="text" name="drop_code_5" class="overlay-input" style="top: 38.6%; left: 9.5%; width: 14.5%;">
+                                            <input type="text" name="drop_desc_5" class="overlay-input" style="top: 38.6%; left: 24%; width: 52%;">
+                                            
+                                            <!-- Row 6 -->
+                                            <input type="text" name="drop_code_6" class="overlay-input" style="top: 40%; left: 9.5%; width: 14.5%;">
+                                            <input type="text" name="drop_desc_6" class="overlay-input" style="top: 40%; left: 24%; width: 52%;">
+
+
+                                            <!-- JUSTIFICATION (Green mark) -->
+                                            <textarea name="add_drop_justification" class="overlay-input" style="top: 45%; left: 9.5%; width: 84.3%; height: 7.5%; resize: none;" placeholder="Provide justification here..." required></textarea>
+
+                                            <!-- SUBJECT(S) TO BE REGISTERED/ADDED GRID -->
+                                            <!-- Row 1 -->
+                                            <input type="text" name="add_code_1" class="overlay-input" style="top: 56.5%; left: 9.5%; width: 14.8%;">
+                                            <input type="text" name="add_desc_1" class="overlay-input" style="top: 56.5%; left: 24.3%; width: 51.5%;">
+                                            
+                                            <!-- Row 2 -->
+                                            <input type="text" name="add_code_2" class="overlay-input" style="top: 58.1%; left: 9.5%; width: 14.8%;">
+                                            <input type="text" name="add_desc_2" class="overlay-input" style="top: 58.1%; left: 24.3%; width: 51.5%;">
+                                            
+                                            <!-- Row 3 -->
+                                            <input type="text" name="add_code_3" class="overlay-input" style="top: 59.7%; left: 9.5%; width: 14.8%;">
+                                            <input type="text" name="add_desc_3" class="overlay-input" style="top: 59.7%; left: 24.3%; width: 51.5%;">
+                                            
+                                            <!-- Row 4 -->
+                                            <input type="text" name="add_code_4" class="overlay-input" style="top: 61.1%; left: 9.5%; width: 14.8%;">
+                                            <input type="text" name="add_desc_4" class="overlay-input" style="top: 61.3%; left: 24.3%; width: 51.5%;">
+                                            
+                                            <!-- Row 5 -->
+                                            <input type="text" name="add_code_5" class="overlay-input" style="top: 63%; left: 9.5%; width: 14.8%;">
+                                            <input type="text" name="add_desc_5" class="overlay-input" style="top: 63%; left: 24.3%; width: 51.5%;">
+                                            
+                                            <!-- Row 6 -->
+                                            <input type="text" name="add_code_6" class="overlay-input" style="top: 64.7%; left: 9.5%; width: 14.8%;">
+                                            <input type="text" name="add_desc_6" class="overlay-input" style="top: 64.7%; left: 24.3%; width: 51.5%;">
+
+
+                                            <!-- SIGNATURE SECTION -->
+                                            <input type="hidden" name="student_signature" id="signature_data">
+                                            
+                                            <!-- Upload Widget -->
+                                            <div style="position: absolute; top: 68.5%; left: 23.5%; width: 26.5%; height: 4.5%; z-index: 20; border-bottom: 2px dashed #0d6efd; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: rgba(13, 110, 253, 0.05); transition: 0.2s;" 
+                                                onclick="document.getElementById('sigUpload').click()" id="sigPreviewContainer" class="overlay-input rounded-0 border-0 border-bottom">
+                                                <span class="text-muted small fw-bold" id="sigPlaceholderText">📤 Upload</span>
+                                                <img id="sigPreviewImage" style="max-width: 100%; max-height: 100%; display: none; object-fit: contain;">
+                                            </div>
+                                            <input type="file" id="sigUpload" accept="image/png, image/jpeg, image/jpg" style="display: none;" onchange="loadSignature(event)">
+                                            
+                                            <!-- Manual Date -->
+                                            <input type="date" name="signature_date" class="overlay-input" style="top: 75%; left: 22%; width: 27%;" required>
+                                        {% else %}
+                                            <!-- Fallback if title doesn't match -->
+                                            <div class="alert alert-warning text-center mt-5">
+                                                No base image found for this form template. Please verify the static folder.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Submission Controls (Bottom) -->
+        <div class="sticky-bottom bg-white p-3 shadow-lg border rounded-top" style="bottom: 0; z-index: 1020;">
+            <div class="row align-items-center">
+                <!-- File Upload -->
+                <div class="col-md-5">
+                    <label class="form-label fw-bold small mb-1">Supporting Evidence (Optional)</label>
+                    <input type="file" name="supporting_document" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg" multiple>
+                    <small class="text-muted" style="font-size: 0.8rem;">Upload relevant documents and letters here.</small>
+                </div>
+                
+                <!-- Disclaimer & Submit Button -->
+                <div class="col-md-7 d-flex justify-content-end align-items-center">
+                    <div class="alert alert-info py-2 px-3 mb-0 me-3 border-0 small" style="font-size: 0.8rem; max-width: 400px;">
+                        By submitting this form, you confirm that the information provided is accurate and complies with university policy.
+                    </div>
+                    <button type="submit" class="btn btn-primary fw-bold py-2 px-4 shadow-sm">
+                        Submit to Programme Leader
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</form>
+
+<!-- Floating Error Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999;">
+    <div id="validationToast" class="toast d-none align-items-center text-white bg-danger border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body small fw-bold">
+                ⚠️ Submission Failed: Please fill out all required fields highlighted in red.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- PRINT REMINDER MODAL FOR SPECIFIC FORMS    -->
+<!-- ========================================== -->
+{% if template.title == "Application For Resit Examination" or template.title == "Examination Result Appeal Form" or template.title == "Student Extenuating Circumstances Form" %}
+
+    <!-- The Bootstrap Modal -->
+    <div class="modal fade" id="printReminderModal" tabindex="-1" aria-labelledby="printReminderModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title fw-bold text-dark" id="printReminderModalLabel">⚠️ Important Requirement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-dark">
+                    <p class="mb-0">Please remember to <strong>save and send a copy</strong> of this form to the Examination Department.</p>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-dark fw-bold" data-bs-dismiss="modal">I Understand</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script to automatically trigger the modal when the page loads -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const reminderModal = new bootstrap.Modal(document.getElementById('printReminderModal'));
+            reminderModal.show();
+        });
+    </script>
+
+{% endif %}
+
+<!-- JavaScript for Document Zooming -->
+<script>
+    let currentWidth = 800; // Starting max-width in pixels
+    const widthStep = 150;  // How much to zoom per click
+    const maxWidth = 1400;  // Maximum zoom limit
+    const minWidth = 400;   // Minimum zoom limit
+
+    function applyZoom() {
+        const pages = document.querySelectorAll('.document-page');
+        pages.forEach(page => {
+            page.style.maxWidth = currentWidth + 'px';
+            page.style.transition = 'max-width 0.2s ease-in-out';
+        });
+    }
+
+    function zoomIn() {
+        if (currentWidth < maxWidth) {
+            currentWidth += widthStep;
+            applyZoom();
+        }
+    }
+
+    function zoomOut() {
+        if (currentWidth > minWidth) {
+            currentWidth -= widthStep;
+            applyZoom();
+        }
+    }
+
+    function resetZoom() {
+        currentWidth = 800;
+        applyZoom();
+    }
+
+    // Prevent accidental form submission on Enter key
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+            if (event.target.tagName.toLowerCase() !== 'textarea') {
+                event.preventDefault();
+            }
+        }
+    });
+
+    function updateNewProgrammeCode(selectElement) {
+        const codeInput = document.getElementById('new_programme_code');
+        // Check if an actual programme was selected 
+        if (selectElement.selectedIndex > 0) {
+            codeInput.value = selectElement.options[selectElement.selectedIndex].getAttribute('data-code');
+        } else {
+            codeInput.value = '';
+        }
+    }
+
+    function loadSignature(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const base64String = e.target.result;
+                
+                document.getElementById('signature_data').value = base64String;
+                
+                const previewImg = document.getElementById('sigPreviewImage');
+                previewImg.src = base64String;
+                previewImg.style.display = 'block';
+                
+                document.getElementById('sigPlaceholderText').style.display = 'none';
+                document.getElementById('sigPreviewContainer').style.backgroundColor = 'transparent';
+            };
+            
+            reader.readAsDataURL(file);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Select all the inputs from the Change Programme form
+        const changeProg = document.querySelector('input[name="req_change_programme"]');
+        const changeIntake = document.querySelector('input[name="req_change_intake"]');
+        const othersText = document.querySelector('input[name="req_others_specify"]');
+        
+        const reasonProg = document.querySelector('input[name="req_progression"]');
+        const reasonTrans = document.querySelector('input[name="req_transfer"]');
+
+        // Only run this if the Change Programme form is currently on the screen
+        if (changeProg) {
+            
+            // Change Programme vs Change Intake
+            changeProg.addEventListener('change', function() {
+                if (this.checked) {
+                    changeIntake.checked = false;
+                    othersText.value = ''; 
+                } else {
+                    // If they uncheck the main box, uncheck its sub-reasons too
+                    reasonProg.checked = false;
+                    reasonTrans.checked = false;
+                }
+            });
+
+            changeIntake.addEventListener('change', function() {
+                if (this.checked) {
+                    changeProg.checked = false;
+                    reasonProg.checked = false;
+                    reasonTrans.checked = false;
+                    othersText.value = '';
+                }
+            });
+
+            // Typing in the "Others" box unchecks everything else
+            othersText.addEventListener('input', function() {
+                if (this.value.trim() !== '') {
+                    changeProg.checked = false;
+                    changeIntake.checked = false;
+                    reasonProg.checked = false;
+                    reasonTrans.checked = false;
+                }
+            });
+
+            // Progression vs Transfer
+            reasonProg.addEventListener('change', function() {
+                if (this.checked) {
+                    reasonTrans.checked = false;
+                    // Auto-select the parent box
+                    changeProg.checked = true;
+                    changeIntake.checked = false;
+                    othersText.value = '';
+                }
+            });
+
+            reasonTrans.addEventListener('change', function() {
+                if (this.checked) {
+                    reasonProg.checked = false;
+                    changeProg.checked = true;
+                    changeIntake.checked = false;
+                    othersText.value = '';
+                }
+            });
+        }
+        
+        // Extenuating Circumstances: Medical vs Non-Medical
+        const medicalCb = document.querySelector('input[name="medical_ground"]');
+        const nonMedicalCb = document.querySelector('input[name="non_medical_ground"]');
+
+        // Only run this if the Extenuating form is currently on the screen
+        if (medicalCb && nonMedicalCb) {
+            medicalCb.addEventListener('change', function() {
+                if (this.checked) {
+                    nonMedicalCb.checked = false;
+                }
+            });
+
+            nonMedicalCb.addEventListener('change', function() {
+                if (this.checked) {
+                    medicalCb.checked = false;
+                }
+            });
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('submissionForm');
+        const toastElement = document.getElementById('validationToast');
+        
+        let errorToast = null;
+        if (toastElement && typeof bootstrap !== 'undefined') {
+            errorToast = new bootstrap.Toast(toastElement, { delay: 4000 });
+        }
+        
+        if (form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    
+                    if (errorToast && toastElement) {
+                        toastElement.classList.remove('d-none');
+                        errorToast.show();
+                    }
+                }
+                
+                // This triggers the red CSS borders on the inputs
+                form.classList.add('was-validated');
+            }, false);
+        }
+    });
+</script>
+{% endblock %}

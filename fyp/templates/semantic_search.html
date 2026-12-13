@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <h4 class="fw-bold mb-0">🔍 AI Semantic Search</h4>
+        <p class="text-muted small">Query extracted metadata, classifications, and student records across all submissions.</p>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{% url 'semantic_search' %}" class="d-flex">
+                <input type="text" name="q" class="form-control form-control-lg me-2 bg-light" 
+                       placeholder="e.g., 'Medical', 'Missing Signature', or a Student Name..." 
+                       value="{{ query }}">
+                <button type="submit" class="btn btn-primary px-4 fw-bold">Search</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Synthesised Answer Box -->
+    {% if ai_answer %}
+    <div class="card border-0 shadow-sm mb-4 bg-primary bg-opacity-10">
+        <div class="card-body">
+            <div class="d-flex align-items-center mb-2">
+                <span class="fs-4 me-2">🤖</span>
+                <h6 class="fw-bold text-primary mb-0">AI Synthesis</h6>
+            </div>
+            <p class="mb-0 text-dark">{{ ai_answer|linebreaksbr }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Search Results -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-bold">📊 Search Results</h6>
+            {% if query %}
+                <span class="badge bg-secondary">Showing results for "{{ query }}"</span>
+            {% endif %}
+        </div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0 table-sortable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4 sort-header">ID</th>
+                        <th class="sort-header">STUDENT</th>
+                        <th class="text-center sort-header">AI CLASSIFICATION</th>
+                        <th class="sort-header">EXTRACTED METADATA</th>
+                        <th class="text-end pe-4">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in results %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">SUB-2026-{{ doc.id|stringformat:"04d" }}</td>
+                        <td>{{ doc.submitter.first_name }} {{ doc.submitter.last_name }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-info text-dark">{{ doc.ai_classification }}</span>
+                        </td>
+                        <td>
+                            {% if doc.ai_extracted_metadata %}
+                                <small class="text-muted d-block text-truncate" style="max-width: 700px;">
+                                    {{ doc.ai_extracted_metadata }}
+                                </small>
+                            {% else %}
+                                <small class="text-muted fst-italic">No AI metadata found.</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{% url 'view_submission' doc.id %}" class="btn btn-sm btn-outline-primary">View Record</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            {% if query %}
+                                No documents match your semantic query.
+                            {% else %}
+                                Enter a search term above to scan the registry database.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
